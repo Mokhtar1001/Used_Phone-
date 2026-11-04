@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/egypt_districts.dart';
 import '../../core/egypt_governorates.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -59,18 +60,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
-  /// عنوان الشحن المحفوظ مع الطلب (نسخة وقت الشراء)
+  /// عنوان الشحن المحفوظ مع الطلب (نسخة وقت الشراء): التفاصيل، الحي، المحافظة
   String _addressLine(dynamic raw, bool isArabic) {
     if (raw is! Map) return '';
-    final parts = [
-      raw['street'],
-      raw['building'],
-      raw['city'],
-      raw['governorate'] != null ? governorateLabel(raw['governorate'].toString(), isArabic) : null,
-    ].where((e) => e != null && e.toString().trim().isNotEmpty).map((e) => e.toString());
-    final line = parts.join('، ');
-    final landmark = raw['landmark']?.toString();
-    return (landmark != null && landmark.isNotEmpty) ? '$line (${isArabic ? 'علامة' : 'near'}: $landmark)' : line;
+    final gov = (raw['governorate'] ?? '').toString();
+    final district = (raw['district'] ?? '').toString();
+    return [
+      (raw['details'] ?? '').toString(),
+      if (district.isNotEmpty) districtLabel(gov, district, isArabic),
+      if (gov.isNotEmpty) governorateLabel(gov, isArabic),
+    ].where((e) => e.trim().isNotEmpty).join('، ');
   }
 
   String _zoneLabel(String? zone, bool isArabic) {

@@ -1,53 +1,45 @@
+import '../core/egypt_districts.dart';
 import '../core/egypt_governorates.dart';
 
-/// عنوان توصيل للعميل (لحد عنوانين لكل عميل)
+/// عنوان توصيل للعميل (لحد عنوانين). المحافظة (القاهرة/الجيزة حاليًا) ← الحي ← العنوان بالتفصيل.
 class Address {
   final String? id;
   final String label;
-  final String governorate; // اسم المحافظة بالإنجليزي (Cairo, Giza...)
-  final String? city;
-  final String street;
-  final String? building;
-  final String? landmark;
+  final String governorate; // بالإنجليزي: Cairo / Giza
+  final String district; // الحي، بالإنجليزي زي ما هو في egypt_districts.dart
+  final String details; // الشارع، العمارة، الدور، الشقة، علامة مميزة
 
   const Address({
     this.id,
     this.label = 'Home',
     required this.governorate,
-    this.city,
-    required this.street,
-    this.building,
-    this.landmark,
+    required this.district,
+    required this.details,
   });
 
   factory Address.fromJson(Map<dynamic, dynamic> json) => Address(
         id: json['id']?.toString(),
         label: (json['label'] ?? 'Home').toString(),
         governorate: (json['governorate'] ?? '').toString(),
-        city: json['city']?.toString(),
-        street: (json['street'] ?? '').toString(),
-        building: json['building']?.toString(),
-        landmark: json['landmark']?.toString(),
+        district: (json['district'] ?? '').toString(),
+        details: (json['details'] ?? '').toString(),
       );
 
   /// بدون id و user_id (بيتضافوا وقت الحفظ)
   Map<String, dynamic> toJson() => {
         'label': label,
         'governorate': governorate,
-        'city': city,
-        'street': street,
-        'building': building,
-        'landmark': landmark,
+        'district': district,
+        'details': details,
       };
 
   /// القاهرة والجيزة = "Inside Cairo" في السلة
   bool get isGreaterCairo => governorate == 'Cairo' || governorate == 'Giza';
 
-  /// سطر واحد للعرض: الشارع، العمارة، المنطقة، المحافظة
+  /// سطر واحد للعرض: العنوان بالتفصيل، الحي، المحافظة
   String summary(bool isArabic) => [
-        street,
-        building,
-        city,
+        details,
+        districtLabel(governorate, district, isArabic),
         governorateLabel(governorate, isArabic),
-      ].where((e) => e != null && e.trim().isNotEmpty).join('، ');
+      ].where((e) => e.trim().isNotEmpty).join('، ');
 }

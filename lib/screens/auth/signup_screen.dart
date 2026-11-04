@@ -247,8 +247,8 @@ class _SignupScreenState extends State<SignupScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? 'ممكن تسيبه وتضيفه وقت الشراء. وتقدر تحفظ عنوانين.'
-                          : 'You can skip this and add it when you buy. You can save up to 2 addresses.',
+                          ? 'ممكن تسيبه وتضيفه وقت الشراء. التوصيل متاح حاليًا في القاهرة والجيزة.'
+                          : 'You can skip this and add it when you buy. Delivery is currently available in Cairo & Giza.',
                       style: const TextStyle(fontSize: 12, color: AppTheme.midGray),
                     ),
                     const SizedBox(height: 12),

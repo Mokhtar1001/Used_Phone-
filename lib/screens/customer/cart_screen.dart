@@ -546,16 +546,18 @@ class _CartScreenState extends State<CartScreen> {
           _addressSection(),
           _DeliveryOption(
             selected: _zone == 'cairo',
-            title: _t('داخل القاهرة', 'Inside Cairo'),
+            title: _t('القاهرة والجيزة', 'Cairo & Giza'),
             subtitle: _t('توصيل بمندوبينا — 1–2 يوم عمل', 'In-house delivery — 1–2 business days'),
             onTap: () => setState(() => _zone = 'cairo'),
           ),
           const SizedBox(height: 10),
+          // التوصيل خارج القاهرة والجيزة لسه مش متاح (المحافظات التانية "قريبًا")
           _DeliveryOption(
-            selected: _zone == 'outside',
-            title: _t('خارج القاهرة', 'Outside Cairo'),
-            subtitle: _t('شركة شحن — مطلوب عربون عند إتمام الطلب', 'Courier partner — deposit required at checkout'),
-            onTap: () => setState(() => _zone = 'outside'),
+            selected: false,
+            enabled: false,
+            title: _t('خارج القاهرة والجيزة', 'Outside Cairo & Giza'),
+            subtitle: _t('قريبًا', 'Coming soon'),
+            onTap: () {},
           ),
           const SizedBox(height: 20),
           Row(
@@ -614,14 +616,7 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: 22),
           row(_t('المجموع الفرعي (${cart.count} منتج)', 'Subtotal (${cart.count} ${cart.count == 1 ? 'item' : 'items'})'), _price(subtotal)),
           if (discount > 0) row(_t('خصم الكود', 'Promo discount'), '− ${_price(discount)}'),
-          row(_t('التوصيل', 'Delivery'), _zone == 'cairo' ? _t('مجاني', 'Free') : _t('يتحدد عند إتمام الطلب', 'Calculated at checkout')),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _t('خارج القاهرة: عربون الشحن بيتحدد عند إتمام الطلب', 'Outside Cairo: courier deposit calculated at checkout'),
-              style: const TextStyle(fontSize: 12, color: AppTheme.midGray),
-            ),
-          ),
+          row(_t('التوصيل', 'Delivery'), _t('مجاني', 'Free')),
           Container(
             margin: const EdgeInsets.only(top: 8),
             padding: const EdgeInsets.only(top: 16),
@@ -954,18 +949,19 @@ class _DeliveryOption extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  const _DeliveryOption({required this.selected, required this.title, required this.subtitle, required this.onTap});
+  final bool enabled;
+  const _DeliveryOption({required this.selected, required this.title, required this.subtitle, required this.onTap, this.enabled = true});
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: AppTheme.pureWhite,
+            color: enabled ? AppTheme.pureWhite : AppTheme.offWhite,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: selected ? AppTheme.charcoal : AppTheme.lightGray, width: selected ? 2 : 1.5),
           ),
@@ -974,14 +970,15 @@ class _DeliveryOption extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: AppTheme.charcoal),
+                child: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    size: 20, color: enabled ? AppTheme.charcoal : AppTheme.midGray),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: enabled ? null : AppTheme.midGray)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppTheme.midGray)),
                   ],

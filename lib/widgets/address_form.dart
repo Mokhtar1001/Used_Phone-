@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/egypt_districts.dart';
 import '../core/egypt_governorates.dart';
 import '../core/theme.dart';
 import '../models/address.dart';
@@ -9,50 +10,34 @@ import '../providers/locale_provider.dart';
 import '../services/address_service.dart';
 import 'auth_widgets.dart';
 
-/// حقول العنوان (المحافظة، المنطقة، الشارع، العمارة، علامة مميزة، والاسم اختياريًا)
+/// حقول العنوان: المحافظة ← الحي ← العنوان بالتفصيل (والاسم اختياريًا)
 class AddressFieldsController {
   String? governorate;
+  String? district;
   final label = TextEditingController(text: 'Home');
-  final city = TextEditingController();
-  final street = TextEditingController();
-  final building = TextEditingController();
-  final landmark = TextEditingController();
+  final details = TextEditingController();
 
-  /// هل العميل كتب أي حاجة؟ (للتسجيل: العنوان اختياري، بس لو بدأ يكتب لازم يكمّل الإجباري)
-  bool get hasAny =>
-      governorate != null ||
-      city.text.trim().isNotEmpty ||
-      street.text.trim().isNotEmpty ||
-      building.text.trim().isNotEmpty ||
-      landmark.text.trim().isNotEmpty;
+  /// هل العميل كتب أي حاجة؟ (للتسجيل: العنوان اختياري، بس لو بدأ يكتب لازم يكمّل الباقي)
+  bool get hasAny => governorate != null || district != null || details.text.trim().isNotEmpty;
 
   void load(Address a) {
     governorate = a.governorate.isEmpty ? null : a.governorate;
+    district = a.district.isEmpty ? null : a.district;
     label.text = a.label;
-    city.text = a.city ?? '';
-    street.text = a.street;
-    building.text = a.building ?? '';
-    landmark.text = a.landmark ?? '';
+    details.text = a.details;
   }
-
-  String? _clean(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   Address toAddress({String? id}) => Address(
         id: id,
         label: label.text.trim().isEmpty ? 'Home' : label.text.trim(),
         governorate: governorate ?? '',
-        city: _clean(city),
-        street: street.text.trim(),
-        building: _clean(building),
-        landmark: _clean(landmark),
+        district: district ?? '',
+        details: details.text.trim(),
       );
 
   void dispose() {
     label.dispose();
-    city.dispose();
-    street.dispose();
-    building.dispose();
-    landmark.dispose();
+    details.dispose();
   }
 }
 
@@ -85,6 +70,7 @@ class _AddressFieldsState extends State<AddressFields> {
   @override
   Widget build(BuildContext context) {
     final requiredMsg = ar ? 'مطلوب' : 'Required';
+    final districts = c.governorate == null ? const <District>[] : (egyptDistricts[c.governorate] ?? const <District>[]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,6 +81,7 @@ class _AddressFieldsState extends State<AddressFields> {
             bottom: 14,
             child: TextFormField(controller: c.label, decoration: authInputDecoration(ar ? 'البيت، الشغل...' : 'Home, Work...')),
           ),
+        // 1) المحافظة: القاهرة والجيزة بس، والباقي "قريبًا"
         authField(
           label: ar ? 'المحافظة' : 'Governorate',
           bottom: 14,
@@ -103,44 +90,57 @@ class _AddressFieldsState extends State<AddressFields> {
             isExpanded: true,
             decoration: authInputDecoration(ar ? 'اختار المحافظة' : 'Select governorate'),
             items: [
-              for (final g in egyptGovernorates) DropdownMenuItem(value: g.en, child: Text(ar ? g.ar : g.en)),
+              for (final g in egyptGovernorates)
+                DropdownMenuItem(
+                  value: g.en,
+                  enabled: availableGovernorates.contains(g.en),
+                  child: availableGovernorates.contains(g.en)
+                      ? Text(ar ? g.ar : g.en)
+                      : Text(
+                          '${ar ? g.ar : g.en} — ${ar ? 'قريبًا' : 'Coming soon'}',
+                          style: const TextStyle(color: AppTheme.midGray),
+                        ),
+                ),
             ],
-            onChanged: (v) => setState(() => c.governorate = v),
+            onChanged: (v) => setState(() {
+              if (v != c.governorate) c.district = null; // الحي بيتصفّر لما المحافظة تتغير
+              c.governorate = v;
+            }),
             validator: (v) => (_mustFill && v == null) ? requiredMsg : null,
           ),
         ),
+        // 2) الحي: من قايمة أحياء المحافظة المختارة
         authField(
-          label: ar ? 'المدينة / المنطقة' : 'City / area',
+          label: ar ? 'الحي / المنطقة' : 'District / area',
           bottom: 14,
-          child: TextFormField(
-            controller: c.city,
-            textInputAction: TextInputAction.next,
-            decoration: authInputDecoration(ar ? 'مثال: مدينة نصر' : 'e.g. Nasr City'),
+          child: DropdownButtonFormField<String>(
+            key: ValueKey('district-${c.governorate}'),
+            value: c.district,
+            isExpanded: true,
+            decoration: authInputDecoration(
+              c.governorate == null ? (ar ? 'اختار المحافظة الأول' : 'Select a governorate first') : (ar ? 'اختار الحي' : 'Select district'),
+            ),
+            items: [
+              for (final d in districts) DropdownMenuItem(value: d.en, child: Text(ar ? d.ar : d.en)),
+            ],
+            onChanged: districts.isEmpty ? null : (v) => setState(() => c.district = v),
+            validator: (v) => (_mustFill && v == null) ? requiredMsg : null,
           ),
         ),
+        // 3) العنوان بالتفصيل
         authField(
-          label: ar ? 'الشارع' : 'Street',
-          bottom: 14,
+          label: ar ? 'العنوان بالتفصيل' : 'Detailed address',
+          bottom: 4,
           child: TextFormField(
-            controller: c.street,
-            textInputAction: TextInputAction.next,
-            decoration: authInputDecoration(ar ? 'اسم الشارع' : 'Street name'),
+            controller: c.details,
+            minLines: 2,
+            maxLines: 4,
+            textInputAction: TextInputAction.newline,
+            decoration: authInputDecoration(
+              ar ? 'اسم الشارع، رقم العمارة، الدور، الشقة، علامة مميزة' : 'Street, building no., floor, apartment, landmark',
+            ),
             validator: (v) => (_mustFill && (v == null || v.trim().isEmpty)) ? requiredMsg : null,
           ),
-        ),
-        authField(
-          label: ar ? 'عمارة / دور / شقة' : 'Building / floor / apartment',
-          bottom: 14,
-          child: TextFormField(
-            controller: c.building,
-            textInputAction: TextInputAction.next,
-            decoration: authInputDecoration(ar ? 'رقم العمارة، الدور، الشقة' : 'Building no., floor, apt.'),
-          ),
-        ),
-        authField(
-          label: ar ? 'علامة مميزة (اختياري)' : 'Landmark (optional)',
-          bottom: 4,
-          child: TextFormField(controller: c.landmark, decoration: authInputDecoration(ar ? 'جنب...' : 'Near...')),
         ),
       ],
     );
