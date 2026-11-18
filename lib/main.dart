@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -16,10 +18,16 @@ import 'providers/compare_provider.dart';
 import 'providers/cart_provider.dart';
 import 'services/notification_service.dart';
 import 'screens/root_screen.dart';
+import 'screens/auth/reset_password_screen.dart';
 import 'l10n/app_localizations.dart';
+
+/// على الويب: لو الصفحة اتفتحت من رابط استعادة كلمة المرور (?flow=reset).
+/// بنقراه قبل Supabase.initialize عشان الـ SDK ممكن ينضف الرابط.
+bool _openedFromResetLink = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _openedFromResetLink = kIsWeb && Uri.base.queryParameters['flow'] == 'reset';
 
   // 1. تهيئة Supabase (الداتابيز + الأوث + الـ storage)
   await Supabase.initialize(
@@ -102,10 +110,35 @@ class _AppStartup extends StatefulWidget {
 }
 
 class _AppStartupState extends State<_AppStartup> {
+  StreamSubscription<AuthState>? _authSub;
+
   @override
   void initState() {
     super.initState();
     _initNotifications();
+    _listenForPasswordRecovery();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  /// لما المستخدم يدوس على رابط استعادة كلمة المرور من الإيميل، Supabase بيطلّع حدث passwordRecovery
+  /// (وعلى الويب كمان بنعتمد على ?flow=reset) → نفتح شاشة كلمة المرور الجديدة.
+  void _listenForPasswordRecovery() {
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) _openResetScreen();
+    });
+    if (_openedFromResetLink) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openResetScreen());
+    }
+  }
+
+  void _openResetScreen() {
+    if (!mounted || ResetPasswordScreen.isOpen) return;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ResetPasswordScreen()));
   }
 
   Future<void> _initNotifications() async {

@@ -77,7 +77,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: SearchWithSuggestions(
                         isArabic: isArabic,
-                        hintText: t('ابحث عن موبايل...', 'Search phones...'),
+                        hintText: t('ابحث عن موبايل أو اكسسوار...', 'Search phones & accessories...'),
                         onSelectName: (name) => Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(builder: (_) => SearchResultsScreen(query: name)),

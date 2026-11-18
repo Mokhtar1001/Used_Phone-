@@ -83,7 +83,8 @@ class _ProductCardState extends State<ProductCard> {
   Widget build(BuildContext context) {
     final isSold = product.status == 'sold';
     final isReserved = product.status == 'reserved';
-    final isAvailable = !isSold && !isReserved;
+    final isOutOfStock = product.isOutOfStock;
+    final isAvailable = product.isAvailable;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -193,10 +194,14 @@ class _ProductCardState extends State<ProductCard> {
                           const SizedBox(width: 5),
                           Text(
                             isAvailable
-                                ? (isArabic ? 'متاح' : 'In stock')
-                                : isReserved
-                                    ? (isArabic ? 'محجوز' : 'Reserved')
-                                    : (isArabic ? 'تم البيع' : 'Sold'),
+                                ? (product.isLowStock
+                                    ? (isArabic ? 'باقي ${product.quantity} بس' : 'Only ${product.quantity} left')
+                                    : (isArabic ? 'متاح' : 'In stock'))
+                                : isOutOfStock
+                                    ? (isArabic ? 'خلص من المخزون' : 'Out of stock')
+                                    : isReserved
+                                        ? (isArabic ? 'محجوز' : 'Reserved')
+                                        : (isArabic ? 'تم البيع' : 'Sold'),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -231,7 +236,13 @@ class _ProductCardState extends State<ProductCard> {
         child: ElevatedButton(
           onPressed: null,
           style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, textStyle: compact),
-          child: Text(isSold ? (isArabic ? 'تم البيع' : 'Sold') : (isArabic ? 'محجوز' : 'Reserved')),
+          child: Text(
+            isSold
+                ? (isArabic ? 'تم البيع' : 'Sold')
+                : product.isOutOfStock
+                    ? (isArabic ? 'خلص' : 'Out of stock')
+                    : (isArabic ? 'محجوز' : 'Reserved'),
+          ),
         ),
       );
     }

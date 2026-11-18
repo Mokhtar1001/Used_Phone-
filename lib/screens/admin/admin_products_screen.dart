@@ -115,6 +115,24 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                                       ),
                                     ),
                                   ),
+                                  // مخزون الاكسسوارات بالكمية
+                                  if (product.soldByQuantity)
+                                    Positioned(
+                                      top: 44,
+                                      right: isArabic ? null : 4,
+                                      left: isArabic ? 4 : null,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: product.quantity == 0 ? Colors.red : Colors.black.withValues(alpha: 0.6),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          isArabic ? 'المخزون: ${product.quantity}' : 'Stock: ${product.quantity}',
+                                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                    ),
                                   Positioned(
                                     top: 4,
                                     right: isArabic ? null : 4,

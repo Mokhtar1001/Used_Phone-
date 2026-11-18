@@ -36,25 +36,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
     });
   }
 
-  /// تغيير حالة الطلب + أثره على المنتج (الطلب بيحجز المنتج وقت الإنشاء):
-  /// - failed: نفك الحجز والمنتج يرجع متاح
-  /// - paid: المنتج يتعلّم "تم البيع" (وبيظهر في سجل المبيعات وشيت جوجل)
+  /// تغيير حالة الطلب. أثره على المنتج/المخزون بيتم أوتوماتيك في الداتابيز (trigger orders_stock_sync):
+  /// - failed: الاكسسوار = الكمية ترجع للمخزون، الموبايل = يرجع متاح
+  /// - paid: الموبايل = تم البيع (وبيظهر في سجل المبيعات وشيت جوجل)
   Future<void> _updateStatus(Map<String, dynamic> order, String newStatus) async {
-    await _client.from('orders').update({'status': newStatus}).eq('id', order['id']);
-
-    final productId = order['product_id'];
-    if (productId != null) {
-      try {
-        if (newStatus == 'failed') {
-          await _client.from('products').update({'status': 'available'}).eq('id', productId).eq('status', 'reserved');
-        } else if (newStatus == 'paid') {
-          await _client
-              .from('products')
-              .update({'status': 'sold', 'sold_at': DateTime.now().toUtc().toIso8601String()})
-              .eq('id', productId);
-        }
-      } catch (_) {
-        // الطلب اتحدّث؛ لو تحديث المنتج فشل الأدمن يعدّله يدوي من شاشة المنتجات
+    try {
+      await _client.from('orders').update({'status': newStatus}).eq('id', order['id']);
+    } on PostgrestException catch (e) {
+      // رجوع من failed لما المخزون/المنتج مبقاش متاح
+      if (mounted) {
+        final isArabic = context.read<LocaleProvider>().isArabic;
+        final msg = e.message.contains('insufficient_stock') || e.message.contains('product_unavailable')
+            ? (isArabic ? 'مينفعش: المنتج/المخزون مبقاش متاح' : 'Not possible: the product/stock is no longer available')
+            : (isArabic ? 'حصل خطأ، حاول تاني' : 'Something went wrong, please try again');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     }
     _load();
@@ -117,7 +112,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         child: ListTile(
-                          title: Text(isArabic ? (product?['name_ar'] ?? '') : (product?['name_en'] ?? '')),
+                          title: Text(
+                            '${order['order_number'] != null ? '#${order['order_number']}  ' : ''}${isArabic ? (product?['name_ar'] ?? '') : (product?['name_en'] ?? '')}${(order['quantity'] ?? 1) > 1 ? '  ×${order['quantity']}' : ''}',
+                          ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

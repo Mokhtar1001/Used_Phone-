@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
@@ -10,7 +9,7 @@ import '../screens/auth/signup_screen.dart';
 import 'sign_in_dialog.dart';
 
 /// زرار البروفايل في الهيدر/التوب نافيجيشن - بيتغير شكله حسب حالة تسجيل الدخول:
-/// - لو المستخدم عامل دخول: أفتار بصورته الحقيقية (لو موجودة) + قائمة منسدلة
+/// - لو المستخدم عامل دخول: أيقونة شخص عادية (صورة البروفايل مش بتظهر هنا) + قائمة منسدلة
 ///   (تعديل بروفايل - نقاط الولاء - تغيير اللغة - تسجيل خروج).
 /// - لو Guest: أيقونة شخص بقائمة منسدلة فيها "تسجيل الدخول" (بيفتح بوب أب) و"إنشاء حساب".
 class ProfileMenuButton extends StatelessWidget {
@@ -26,7 +25,6 @@ class ProfileMenuButton extends StatelessWidget {
     }
 
     final profile = auth.profile;
-    final avatarUrl = profile?.avatarUrl;
 
     return PopupMenuButton<String>(
       tooltip: isArabic ? 'حسابي' : 'Account',
@@ -65,11 +63,11 @@ class ProfileMenuButton extends StatelessWidget {
         const PopupMenuDivider(),
         _item('logout', Icons.logout_rounded, isArabic ? 'تسجيل الخروج' : 'Logout', isDestructive: true),
       ],
-      child: CircleAvatar(
+      // الأيقونة العادية دايمًا (صورة البروفايل بتظهر في شاشة تعديل البروفايل والإعدادات بس)
+      child: const CircleAvatar(
         radius: 17,
         backgroundColor: AppTheme.charcoal,
-        backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty) ? CachedNetworkImageProvider(avatarUrl) : null,
-        child: (avatarUrl == null || avatarUrl.isEmpty) ? const Icon(Icons.person, size: 17, color: Colors.white) : null,
+        child: Icon(Icons.person, size: 17, color: Colors.white),
       ),
     );
   }

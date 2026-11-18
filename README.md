@@ -1,145 +1,193 @@
-# 📱 تطبيق محل الموبيلات المستعملة (Used Phones Store)
+# 📱 Used Phones Store (Merchnt)
 
-تطبيق Flutter كامل لمحل موبيلات مستعملة: عرض منتجات، شات مباشر بين العميل والأدمن مربوط بكل منتج، دفع بالفيزا، إشعارات، وضع ليلي، ودعم اللغتين عربي/إنجليزي.
+تطبيق Flutter لمحل موبايلات مستعملة: عرض المنتجات، سلة وطلبات، بيع موبايلك بسعر تقديري، حجز معاينة في المحل، واكسسوارات (كابلات وباور بانك)، مع لوحة تحكم كاملة للأدمن. شغال على Android و iOS والويب، وبيدعم العربي والإنجليزي.
+
+> **الحالة:** v1 قيد التجهيز للإطلاق. شوف قسم [الوضع الحالي](#-الوضع-الحالي-وحدود-v1) قبل ما تنشره.
+
+---
+
+## ✨ الميزات
+
+### للعميل
+- **تصفح الموبايلات:** فلترة بالقسم والسعر والحالة والرام، وبحث بالاسم أو الماركة.
+- **نظام Grades:** كل موبايل له درجة (A / B / C) مع تفاصيل الحالة (الشاشة، الضهر، الجوانب...)، وصحة البطارية للآيفون.
+- **الاكسسوارات:** سكشن مستقل تحت الموبايلات (كابلات + باور بانك) بمواصفات خاصة بكل نوع.
+- **السلة والطلب:** أكواد خصم، عناوين توصيل محفوظة، والدفع عند الاستلام (مع عربون للمندوب خارج القاهرة).
+- **بيع موبايلك:** اختيار الموديل والمساحة والإجابة على أسئلة الحالة، والتطبيق بيطلع سعر تقديري (min / max).
+- **معاينة في المحل:** حجز ميعاد، والتليفون بيتحجز للعميل 24 ساعة.
+- **حاجات تانية:** مفضلة، مقارنة بين 3 منتجات، تقييمات، نقاط ولاء بتتحول لكود خصم، مشاركة المنتج، وتسجيل دخول بجوجل.
+
+### للأدمن
+- لوحة تحكم وتحليلات (رسوم بيانية، عداد زيارات ومشاهدات).
+- إضافة وتعديل المنتجات (موبايل / كابل / باور بانك) برفع صور.
+- إدارة الطلبات، وطلبات المعاينة، وطلبات بيع الموبايلات.
+- التحكم في أسعار "بيع موبايلك": الموديلات والمساحات والأسئلة والهامش.
+- سجل المبيعات مع تصدير Excel.
+
+---
+
+## 🧱 التقنيات
+
+| الجزء | التقنية |
+|---|---|
+| التطبيق | Flutter (Dart `>=3.3.0`) |
+| الـ Backend | Supabase (Postgres، Auth، Storage، RPCs، Edge Functions) |
+| إدارة الحالة | `provider` |
+| الإشعارات | Firebase Cloud Messaging (للإشعارات بس) |
+| الرسوم البيانية | `fl_chart` |
+| تصدير Excel | `excel` |
+| الترجمة | `flutter_localizations` + ملفات `.arb` (عربي / إنجليزي) |
+
+---
 
 ## 📂 هيكل المشروع
 
 ```
 lib/
-├── main.dart                     # نقطة الدخول
-├── core/
-│   ├── constants.dart            # روابط Supabase (لازم تعدلها)
-│   └── theme.dart                # الألوان + الوضع الليلي
-├── models/                       # Profile, Product, Category, Chat, Message
-├── services/                     # الاتصال بـ Supabase (Auth, Products, Chat, Notifications)
-├── providers/                    # إدارة الحالة (Provider package)
+├── main.dart                 # نقطة الدخول
+├── core/                     # constants.dart (إعدادات Supabase ومواعيد المحل) + theme + responsive
+├── themes/                   # app_theme.dart (الألوان والستايل)
+├── models/                   # Product, Category, Profile, Chat, Order ...
+├── services/                 # كل الاتصال بـ Supabase (منتجات، طلبات، شات، بيع، معاينة، ولاء...)
+├── providers/                # إدارة الحالة (Auth, Product, Cart, Locale, Theme ...)
 ├── screens/
-│   ├── auth/                     # تسجيل دخول / حساب جديد
-│   ├── customer/                 # الرئيسية، تفاصيل المنتج، الشات، الإعدادات، الدفع
-│   └── admin/                    # لوحة تحكم، إضافة/تعديل منتج، كل الشاتات، الطلبات
-├── widgets/                      # مكونات قابلة لإعادة الاستخدام
-└── l10n/                         # ملفات الترجمة (عربي/إنجليزي)
+│   ├── auth/                 # تسجيل دخول، حساب جديد، نسيت كلمة السر
+│   ├── customer/             # الرئيسية، تفاصيل المنتج، السلة، بيع موبايلك، المفضلة، المعاينة ...
+│   └── admin/                # الداشبورد، المنتجات، الطلبات، التحليلات، سجل المبيعات ...
+├── widgets/                  # مكونات قابلة لإعادة الاستخدام (كروت المنتجات، المحررات ...)
+├── utils/                    # أدوات مساعدة
+└── l10n/                     # app_ar.arb / app_en.arb
 
-supabase/
-└── schema.sql                    # كل جداول الداتابيز + الصلاحيات (RLS) + الـ Storage buckets
+supabase/                     # ملفات الـ SQL (شوف قسم الـ Backend)
+assets/                       # الصور والخطوط (Inter)
 ```
 
-## 🚀 خطوات التشغيل
+---
 
-### 1. تثبيت Flutter (لو لسه مش متثبت)
-اتبع الشرح هنا: https://docs.flutter.dev/get-started/install
+## 🚀 تشغيل المشروع
 
-### 2. تثبيت الحزم
+### المتطلبات
+- Flutter SDK (يدعم Dart 3.3 أو أحدث): https://docs.flutter.dev/get-started/install
+- مشروع على [Supabase](https://supabase.com)
+- (اختياري) مشروع Firebase للإشعارات
+
+### 1) تثبيت الحزم
 ```bash
-cd used_phones_app
 flutter pub get
 ```
 
-### 3. إعداد Supabase
-1. اعمل حساب/مشروع جديد على https://supabase.com
-2. روح لـ **SQL Editor** في لوحة تحكم Supabase، وانسخ محتوى ملف `supabase/schema.sql` بالكامل وشغّله.
-3. **مهم:** شغّل كمان ملف `supabase/migration_all_features.sql` — فيه كل الجداول الجديدة (المفضلة، التقييمات، سجل المبيعات، عداد المشاهدات، تنبيه نزول السعر).
-4. ده هيعمل كل الجداول، صلاحيات RLS، وبكتات الصور (Storage buckets) تلقائيًا.
-5. روح لـ **Settings > API** وهات:
-   - `Project URL`
-   - `anon public key`
-5. افتح `lib/core/constants.dart` وحط القيم دي بدل:
+### 2) إعداد Supabase
+1. أنشئ مشروع جديد على Supabase.
+2. من **SQL Editor** شغّل ملفات الـ SQL الموجودة في فولدر `supabase/` (شوف [الـ Backend](#️-الـ-backend)).
+3. من **Settings → API** هات `Project URL` و `anon public key`.
+4. حطهم في `lib/core/constants.dart`:
    ```dart
    static const supabaseUrl = 'https://YOUR_PROJECT_ID.supabase.co';
    static const supabaseAnonKey = 'YOUR_SUPABASE_ANON_KEY';
    ```
 
-### 4. تحويل حساب الأدمن (نفسك)
-بعد ما تعمل حساب في التطبيق (Sign Up)، روح لـ Supabase → **Table Editor** → جدول `profiles`، ودور على صفك، وغيّر عمود `role` من `customer` لـ `admin` يدويًا. كده أول ما تسجل دخول هيوجهك للوحة التحكم مباشرة.
+> الـ `anon key` معمول إنه يبقى ظاهر في التطبيق، لكن ده معناه إن **أمان بياناتك كله بيعتمد على سياسات RLS** في Supabase. اتأكد منها قبل الإطلاق.
 
-### 5. إعداد Firebase (للإشعارات فقط)
-1. اعمل مشروع على https://console.firebase.google.com
-2. ضيف تطبيق Android و iOS
-3. نزّل `google-services.json` وحطه في `android/app/`
-4. نزّل `GoogleService-Info.plist` وحطه في `ios/Runner/`
-5. (اختياري لأول تشغيل) لو معندكش وقت تظبط الملفين دول دلوقتي، التطبيق هيشتغل عادي من غير إشعارات مؤقتًا.
+### 3) تحويل حسابك لأدمن
+سجّل حساب جديد من التطبيق، وبعدين من Supabase → **Table Editor → `profiles`** غيّر عمود `role` من `customer` لـ `admin` في صفك. أول ما تدخل تاني هيفتحلك لوحة التحكم.
 
-### 6. توليد ملفات الترجمة الرسمية
+### 4) تسجيل الدخول بجوجل (اختياري)
+- فعّل Google provider من Supabase → Authentication → Providers.
+- ضيف الـ redirect التالي في **Authentication → URL Configuration → Redirect URLs**:
+  ```
+  io.supabase.merchnt://login-callback/
+  ```
+- الـ scheme متضاف بالفعل في `AndroidManifest.xml` و `Info.plist`. لو غيّرته، عدّل `oauthRedirectUrl` في `constants.dart` كمان.
+
+### 5) الإشعارات (اختياري)
+اتبع الخطوات في [`NOTIFICATIONS_SETUP.md`](NOTIFICATIONS_SETUP.md). من غير Firebase التطبيق هيشتغل عادي بس من غير إشعارات.
+- Android: حط `google-services.json` في `android/app/`
+- iOS: حط `GoogleService-Info.plist` في `ios/Runner/`
+
+### 6) الترجمة والتشغيل
 ```bash
 flutter gen-l10n
+flutter run            # موبايل
+flutter run -d chrome  # ويب
 ```
-ده هيحدث `lib/l10n/app_localizations.dart` تلقائيًا من ملفات `app_ar.arb` و `app_en.arb`.
-
-### 7. تشغيل التطبيق
-```bash
-flutter run
-```
-
-## 💳 الدفع بالفيزا (Stripe / Paymob)
-
-⚠️ **مهم جدًا:** أي مفتاح سري (Secret Key) لبوابة الدفع **متحطش في كود التطبيق أبدًا**. لازم:
-1. اعمل حساب على [Stripe](https://stripe.com) أو [Paymob](https://paymob.com) (لو في مصر، Paymob بيدعم فيزا/ماستركارد محلي وأسهل في التفعيل).
-2. اعمل **Supabase Edge Function** بتستقبل طلب الدفع من التطبيق، وتتكلم مع Stripe/Paymob من السيرفر (فيه المفتاح السري بأمان).
-3. شاشة `lib/screens/customer/checkout_screen.dart` جاهزة بالتدفق (flow)، وعليك بس تفعّل استدعاء الـ Edge Function.
-
-مستندات مفيدة:
-- Stripe + Flutter: https://pub.dev/packages/flutter_stripe
-- Paymob API: https://docs.paymob.com
-
-## 🔔 الإشعارات (Push Notifications)
-
-النظام شغال بـ FCM (Firebase Cloud Messaging) للإرسال، وSupabase لتخزين الإشعارات (in-app). عشان الإشعار يتبعت فعليًا وقت وصول رسالة شات جديدة، لازم تعمل **Supabase Edge Function** أو **Database Webhook** يتفعل تلقائيًا لما يتضاف صف جديد في جدول `messages`، ويبعت طلب لـ FCM API.
-
-مرجع: https://supabase.com/docs/guides/functions
-
-## ✨ الميزات الكاملة (اتضافت بعد المراجعة)
-
-| # | الميزة | فين تلاقيها |
-|---|---|---|
-| 1 | Loading/Error states + زرار "حاول تاني" | الهوم، تفاصيل المنتج، لوحة الأدمن |
-| 2 | Pull-to-refresh | الهوم، تفاصيل المنتج، الشات |
-| 3 | عداد رسايل غير مقروءة | شاشة "محادثاتي" و"كل المحادثات" |
-| 4 | Validation (صورة + سعر إجباري) | شاشة إضافة منتج |
-| 5 | فلترة بالسعر (من - إلى) | زرار الفلتر (🎚️) في الهوم |
-| 6 | مشاركة المنتج | زرار Share في تفاصيل المنتج |
-| 7 | المفضلة (Favorites) | أيقونة ❤️ في الهوم + شاشة مستقلة |
-| 8 | سجل المبيعات | أيقونة 🕐 في لوحة تحكم الأدمن |
-| 9 | تقييمات العملاء | أسفل تفاصيل المنتج |
-| 10 | تنبيه نزول السعر | تلقائي عن طريق SQL trigger |
-| 11 | عداد مشاهدات لكل منتج | ظاهر في تفاصيل المنتج + كارت الأدمن |
-
-## 🗄️ قاعدة البيانات (تحديث)
-
-| الجدول | الوصف |
-|---|---|
-| `profiles` | بيانات المستخدمين (أدمن/عميل) |
-| `categories` | أقسام الموبيلات (آيفون، سامسونج...) |
-| `products` | المنتجات بكل تفاصيلها |
-| `product_images` | صور كل منتج (أكتر من صورة) |
-| `chats` | شات واحد لكل (منتج + عميل) |
-| `messages` | رسايل كل شات |
-| `notifications` | إشعارات داخل التطبيق |
-| `orders` | طلبات الشراء والدفع |
-
-## 🌐 اللغتين والوضع الليلي
-
-- التبديل بين عربي/إنجليزي وبين الوضع الليلي/النهاري موجود في شاشة **الإعدادات**، وبيتحفظ تلقائيًا (SharedPreferences) عشان يفضل شغال حتى لو قفلت التطبيق.
-- التطبيق بيدعم RTL تلقائيًا لما تختار عربي.
-
-## 📦 الحزم المستخدمة (Packages)
-
-| الحزمة | الاستخدام |
-|---|---|
-| `supabase_flutter` | الاتصال بالداتابيز، الأوث، والـ Storage |
-| `firebase_messaging` | الإشعارات |
-| `provider` | إدارة الحالة |
-| `image_picker` | رفع صور المنتجات/الشات |
-| `cached_network_image` | عرض الصور بكفاءة |
-| `google_fonts` | خط Cairo للعربي |
-| `timeago` | عرض "منذ 5 دقائق" وهكذا |
-
-## ✅ الخطوات التالية المقترحة
-
-1. اضبط بيانات Supabase و Firebase زي ما هو موضح فوق.
-2. جرب تعمل حساب، حوّله لأدمن، وأضف أول منتج بصوره.
-3. اعمل حساب تاني (عميل عادي) وجرب تدخل على المنتج وتدوس "شات".
-4. لما تكون جاهز للدفع الحقيقي، اعمل Edge Function لـ Paymob/Stripe.
-5. اعمل Edge Function كمان لإرسال push notification حقيقي عند وصول رسالة جديدة.
 
 ---
-لو حصل أي خطأ في `flutter pub get` أو أي مشكلة تانية، ابعتلي رسالة الخطأ وهساعدك تحلها.
+
+## 🎧 الاكسسوارات (كابلات + باور بانك)
+
+الاكسسوار منتج عادي في جدول `products` بس له عمود `accessory_type` (`cable` أو `power_bank`). الموبايلات عمودها فاضي (`null`).
+
+**التفعيل:** شغّل [`supabase/migration_accessories.sql`](supabase/migration_accessories.sql) مرة واحدة في SQL Editor. **لازم يتشغل قبل نشر التطبيق**، لأن الهوم بيفلتر بالعمود الجديد.
+
+**إضافة اكسسوار:** من لوحة الأدمن → إضافة منتج → اختار (كابل / باور بانك) من الأزرار فوق.
+
+| النوع | الحقول الخاصة |
+|---|---|
+| كابل | نوع الكابل (USB-C ↔ Lightning ...) والطول بالمتر |
+| باور بانك | السعة (mAh) وقدرة الشحن (W) |
+
+الاكسسوار مالوش Grade ولا مساحة ولا بطارية، ومش بيظهر له زرار "احجز معاينة".
+
+> ⚠️ **المخزون:** كل منتج في النظام = قطعة واحدة (مفيش كمية). لو عندك أكتر من كابل من نفس النوع، ضيف كل واحد كمنتج منفصل لحد ما نضيف دعم الكمية.
+
+---
+
+## 🗄️ الـ Backend
+
+### الجداول
+`profiles` · `categories` · `products` · `product_images` · `favorites` · `reviews` · `orders` · `addresses` · `chats` · `messages` · `notifications` · `inspection_requests` · `sell_requests` · `sell_models` · `sell_model_storages` · `sell_questions` · `sell_question_options` · `sell_settings` · `loyalty_redemptions` · `site_visits`
+
+### الدوال (RPCs)
+| الدالة | الغرض |
+|---|---|
+| `place_cart_order` | إنشاء الطلب وحجز المنتجات من السيرفر |
+| `validate_promo` | التحقق من كود الخصم |
+| `redeem_loyalty_points` | تحويل نقاط الولاء لكود خصم |
+| `book_store_visit` / `cancel_store_visit` | حجز وإلغاء المعاينة |
+| `release_expired_holds` | فك حجز المنتجات اللي انتهت مدتها |
+| `increment_product_views` / `log_visit` | عدادات المشاهدات والزيارات |
+
+### Storage buckets
+`product-images` · `chat-images` · `avatars`
+
+### Edge Functions
+- `send-chat-notification`: إرسال إشعارات الشات (بتحتاج `FIREBASE_SERVICE_ACCOUNT_JSON` كـ secret، شوف `NOTIFICATIONS_SETUP.md`).
+
+### مواعيد المحل
+مواعيد المعاينة بتتظبط من `lib/core/constants.dart`: `storeOpenHour`، `storeCloseHour`، `visitSlotMinutes`، `visitMaxDaysAhead`، `storeClosedWeekdays`، `holdHours`.
+> `holdHours` لازم تتطابق مع الـ `interval '24 hours'` في ملف SQL بتاع المعاينة.
+
+---
+
+## 🧭 الوضع الحالي وحدود v1
+
+**شغال:** كل الميزات المذكورة فوق.
+
+**معطّل أو مخفي مؤقتًا في الكود الحالي:**
+- الشات بين العميل والأدمن (التابات مخفية).
+- الوضع الليلي واختيار اللغة (اللغة ثابتة إنجليزي حاليًا).
+- تابات الإشعارات.
+
+**معروف إنه ناقص:**
+- الدفع الإلكتروني: المتاح دلوقتي دفع عند الاستلام بس. `checkout_screen.dart` (Stripe / Paymob) مش مستخدم في أي مكان، وهو بيستدعي Edge Function اسمها `create-payment` مش موجودة.
+- مفيش اختبارات (tests) لحد دلوقتي.
+- رفع صور الشات بيستخدم `dart:io`، فمش هيشتغل على الويب.
+- مفيش كمية للمنتج (قطعة واحدة لكل منتج).
+
+**قبل الإطلاق (Checklist):**
+- [ ] إضافة الـ schema الأساسي (الجداول + RLS + الدوال) في فولدر `supabase/`. دلوقتي موجود في مشروع Supabase بس. صدّره بـ `supabase db dump` أو من لوحة التحكم.
+- [ ] مراجعة سياسات RLS بحساب عميل عادي (ما يقدرش يعدّل `role`، ولا يشوف طلبات غيره، ولا يعدّل منتجات).
+- [ ] تقييد مفاتيح Firebase من Google Cloud Console.
+- [ ] تجربة طلب كامل على موبايل حقيقي بحساب عميل.
+- [ ] إخفاء أو إكمال الشاشات المعطلة.
+- [ ] حذف `checkout_screen.dart` لو مش هتستخدمه.
+
+---
+
+## 🤝 المساهمة
+
+اعمل branch جديد لكل تعديل، وشغّل `flutter analyze` قبل الـ commit.
+
+## 📄 الترخيص
+
+حدد الترخيص اللي يناسبك (مثلًا MIT) وضيف ملف `LICENSE`.

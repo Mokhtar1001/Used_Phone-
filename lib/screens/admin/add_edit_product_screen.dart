@@ -38,6 +38,9 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   final _nameEnController = TextEditingController();
   final _descEnController = TextEditingController();
   final _priceController = TextEditingController();
+  final _quantityController = TextEditingController(text: '1');
+  bool _soldByQuantity = false; // اكسسوار بالكمية (باور بانك، كابلات...)
+  String _status = 'available'; // بنحافظ على حالة المنتج وقت التعديل (متاح/محجوز/تم البيع)
   final _originalPriceController = TextEditingController();
   final _breakdownController = BreakdownEditorController();
   final _brandController = TextEditingController();
@@ -104,6 +107,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     _nameEnController.dispose();
     _descEnController.dispose();
     _priceController.dispose();
+    _quantityController.dispose();
     _originalPriceController.dispose();
     _breakdownController.dispose();
     _brandController.dispose();
@@ -127,6 +131,9 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       _nameEnController.text = product.nameEn;
       _descEnController.text = product.descriptionEn ?? '';
       _priceController.text = product.price.toString();
+      _soldByQuantity = product.soldByQuantity;
+      _quantityController.text = product.quantity.toString();
+      _status = product.status;
       _originalPriceController.text = product.originalPrice?.toString() ?? '';
       _breakdownController.load(product.conditionBreakdown);
       _brandController.text = product.brand ?? '';
@@ -198,7 +205,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       brand: _brandController.text.trim(),
       storage: _storageController.text.trim(),
       color: _colorController.text.trim(),
-      status: 'available',
+      status: _status,
       createdAt: DateTime.now(),
       warrantyMonths: int.tryParse(_warrantyController.text.trim()) ?? 3,
       batteryHealth: _isIphone ? int.tryParse(_batteryController.text.trim()) : null,
@@ -206,6 +213,8 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       overview: _overviewController.build(),
       originalPrice: double.tryParse(_originalPriceController.text.trim()),
       conditionBreakdown: _breakdownController.build(),
+      soldByQuantity: _soldByQuantity,
+      quantity: _soldByQuantity ? (int.tryParse(_quantityController.text.trim()) ?? 0) : 1,
     );
 
     try {
@@ -325,6 +334,47 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                   if (parsed <= 0) return isArabic ? 'السعر لازم يكون أكبر من صفر' : 'Price must be greater than 0';
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              // اكسسوارات بالكمية: الأدمن يحدد الكمية، والعميل يختار كمية وقت الشراء والمخزون بينقص
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _soldByQuantity,
+                        onChanged: (v) => setState(() => _soldByQuantity = v),
+                        title: Text(isArabic ? 'يتباع بالكمية (اكسسوارات)' : 'Sold by quantity (accessories)'),
+                        subtitle: Text(
+                          isArabic
+                              ? 'باور بانك، كابلات، جرابات... العميل يختار الكمية والمخزون بينقص مع كل طلب.'
+                              : 'Power banks, cables, cases... customers pick a quantity and stock goes down with every order.',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      if (_soldByQuantity)
+                        TextFormField(
+                          controller: _quantityController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                          decoration: InputDecoration(
+                            labelText: isArabic ? 'الكمية في المخزون' : 'Quantity in stock',
+                            prefixIcon: const Icon(Icons.inventory_2_outlined),
+                          ),
+                          validator: (v) {
+                            final n = int.tryParse(v ?? '');
+                            if (n == null) return isArabic ? 'اكتب الكمية' : 'Enter the quantity';
+                            if (n < 0) return isArabic ? 'كمية غير صحيحة' : 'Invalid quantity';
+                            return null;
+                          },
+                        ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(

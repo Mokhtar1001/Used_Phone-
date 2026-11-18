@@ -46,7 +46,8 @@ class ProductListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSold = product.status == 'sold';
     final isReserved = product.status == 'reserved';
-    final isAvailable = !isSold && !isReserved;
+    final isOutOfStock = product.isOutOfStock;
+    final isAvailable = product.isAvailable;
 
     return Material(
       color: AppTheme.pureWhite,
@@ -143,10 +144,14 @@ class ProductListCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Text(
                           isAvailable
-                              ? (isArabic ? 'متاح — جاهز للشحن' : 'In Stock — ready to ship')
-                              : isReserved
-                                  ? (isArabic ? 'محجوز' : 'Reserved')
-                                  : (isArabic ? 'تم البيع' : 'Sold'),
+                              ? (product.isLowStock
+                                  ? (isArabic ? 'باقي ${product.quantity} بس' : 'Only ${product.quantity} left')
+                                  : (isArabic ? 'متاح — جاهز للشحن' : 'In Stock — ready to ship'))
+                              : isOutOfStock
+                                  ? (isArabic ? 'خلص من المخزون' : 'Out of stock')
+                                  : isReserved
+                                      ? (isArabic ? 'محجوز' : 'Reserved')
+                                      : (isArabic ? 'تم البيع' : 'Sold'),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,

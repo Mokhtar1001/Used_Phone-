@@ -37,6 +37,12 @@ class Product {
   /// تفاصيل الحالة: Screen / Back / Sides ... (الأدمن بيكتبها)
   final List<ConditionItem> conditionBreakdown;
 
+  /// منتج بالكمية (باور بانك، كابلات...). false = قطعة واحدة زي الموبايلات.
+  final bool soldByQuantity;
+
+  /// الكمية في المخزون (بتتحسب بس لو [soldByQuantity])
+  final int quantity;
+
   Product({
     required this.id,
     this.categoryId,
@@ -60,6 +66,8 @@ class Product {
     this.overview,
     this.originalPrice,
     this.conditionBreakdown = const [],
+    this.soldByQuantity = false,
+    this.quantity = 1,
   });
 
   String name(bool isArabic) => isArabic ? nameAr : nameEn;
@@ -106,6 +114,18 @@ class Product {
     }
   }
 
+  /// أقصى كمية ينفع العميل يطلبها: المخزون للاكسسوار، و1 للموبايل
+  int get maxOrderQuantity => soldByQuantity ? quantity : 1;
+
+  /// المنتج ينفع يتشرى دلوقتي؟ (متاح، ولو بالكمية لازم يكون فيه مخزون)
+  bool get isAvailable => status == 'available' && (!soldByQuantity || quantity > 0);
+
+  /// اكسسوار خلص من المخزون
+  bool get isOutOfStock => soldByQuantity && quantity <= 0;
+
+  /// مخزون قليل (بنظهر "باقي X بس")
+  bool get isLowStock => soldByQuantity && quantity > 0 && quantity <= 5;
+
   factory Product.fromJson(Map<String, dynamic> json) {
     final imagesJson = json['product_images'] as List<dynamic>? ?? [];
     final images = imagesJson.map((e) => e['image_url'] as String).toList();
@@ -133,6 +153,8 @@ class Product {
       overview: ProductOverview.fromJson(json['overview']),
       originalPrice: (json['original_price'] as num?)?.toDouble(),
       conditionBreakdown: ConditionItem.listFromJson(json['condition_breakdown']),
+      soldByQuantity: json['sold_by_quantity'] == true,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
     );
   }
 
@@ -155,5 +177,7 @@ class Product {
         'overview': overview?.toJson(),
         'original_price': originalPrice,
         'condition_breakdown': conditionBreakdown.map((e) => e.toJson()).toList(),
+        'sold_by_quantity': soldByQuantity,
+        'quantity': soldByQuantity ? quantity : 1,
       };
 }

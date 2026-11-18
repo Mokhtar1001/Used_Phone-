@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class AppConstants {
   // ⚠️ استبدل القيم دي بمشروعك على Supabase (Settings > API)
   static const supabaseUrl = 'https://sugpqlbrrpxoelpkaopj.supabase.co';
@@ -30,6 +32,14 @@ class AppConstants {
   //  - Supabase > Authentication > URL Configuration > Redirect URLs
   //  - android/app/src/main/AndroidManifest.xml و ios/Runner/Info.plist (متضاف)
   static const oauthRedirectUrl = 'io.supabase.merchnt://login-callback/';
+
+  /// الرابط اللي بيرجّع له المستخدم من إيميل (تأكيد الحساب / استعادة كلمة المرور).
+  /// ويب: نفس عنوان الموقع الحالي (localhost:xxxx أثناء التطوير، ودومينك في الإنتاج).
+  /// موبايل: الـ deep link. لازم الاتنين يكونوا في Supabase > Authentication > URL Configuration > Redirect URLs
+  static String get authRedirectUrl => kIsWeb ? Uri.base.origin : oauthRedirectUrl;
+
+  /// رابط استعادة كلمة المرور. على الويب بنضيف ?flow=reset عشان التطبيق يعرف يفتح شاشة كلمة المرور الجديدة.
+  static String get resetRedirectUrl => kIsWeb ? '${Uri.base.origin}/?flow=reset' : oauthRedirectUrl;
 
   // Shared prefs keys
   static const prefThemeMode = 'theme_mode';

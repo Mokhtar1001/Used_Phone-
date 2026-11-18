@@ -17,9 +17,11 @@ class AuthService {
     required String phone,
     Map<String, dynamic>? address, // اختياري: بيتحفظ مؤقتًا لحد أول تسجيل دخول
   }) async {
-    return await _client.auth.signUp(
+    final res = await _client.auth.signUp(
       email: email,
       password: password,
+      // الرابط اللي المستخدم هيرجع له بعد ما يدوس "تأكيد" في الإيميل
+      emailRedirectTo: AppConstants.authRedirectUrl,
       data: {
         'full_name': fullName,
         'phone': phone,
@@ -27,6 +29,34 @@ class AuthService {
         if (address != null) 'pending_address': address,
       },
     );
+    // Supabase بيرجّع نجاح من غير ما يبعت إيميل لو الإيميل متسجل قبل كده (حماية من كشف الإيميلات).
+    // بنكتشفها من identities الفاضية ونبلغ المستخدم.
+    if (res.user != null && (res.user!.identities?.isEmpty ?? false)) {
+      throw const AuthException('User already registered');
+    }
+    return res;
+  }
+
+  /// إعادة إرسال إيميل تأكيد الحساب
+  Future<void> resendConfirmation(String email) async {
+    await _client.auth.resend(
+      type: OtpType.signup,
+      email: email,
+      emailRedirectTo: AppConstants.authRedirectUrl,
+    );
+  }
+
+  /// إرسال رابط استعادة كلمة المرور
+  Future<void> sendPasswordReset(String email) async {
+    await _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: AppConstants.resetRedirectUrl,
+    );
+  }
+
+  /// تعيين كلمة مرور جديدة (بيتنادى بعد ما المستخدم يفتح رابط الاستعادة)
+  Future<void> updatePassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
   Future<AuthResponse> signIn({

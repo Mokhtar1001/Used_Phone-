@@ -14,6 +14,7 @@ import '../../providers/locale_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/guest_guard.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/quantity_stepper.dart';
 import '../../widgets/site_footer.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
@@ -36,6 +37,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Product? _product;
   List<Product> _related = [];
+  int _qty = 1; // الكمية المختارة قبل الإضافة للسلة (للمنتجات بالكمية)
   bool _isFavorite = false;
   bool _hasError = false;
   bool _viewCounted = false;
@@ -79,13 +81,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Future<void> _loadRelated(Product product) async {
     try {
       var pool = (await _productService.getProducts(categoryId: product.categoryId, status: 'available'))
-          .where((p) => p.id != product.id)
+          .where((p) => p.id != product.id && p.isAvailable)
           .toList();
 
       if (pool.length < 4 && product.categoryId != null) {
         final all = await _productService.getProducts(status: 'available');
         final seen = pool.map((p) => p.id).toSet();
-        pool = [...pool, ...all.where((p) => p.id != product.id && !seen.contains(p.id))];
+        pool = [...pool, ...all.where((p) => p.id != product.id && p.isAvailable && !seen.contains(p.id))];
       }
 
       final brand = product.brand?.toLowerCase();
@@ -103,12 +105,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 
   void _addToCart(Product product, bool isArabic) {
-    context.read<CartProvider>().add(product);
+    context.read<CartProvider>().add(product, quantity: _qty);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(isArabic ? 'تمت الإضافة للسلة' : 'Added to cart'),
+          content: Text(isArabic ? 'تمت الإضافة للسلة${_qty > 1 ? ' ($_qty)' : ''}' : 'Added to cart${_qty > 1 ? ' ($_qty)' : ''}'),
           duration: const Duration(seconds: 2),
           action: SnackBarAction(label: isArabic ? 'عرض السلة' : 'View cart', onPressed: _openCart),
         ),
@@ -120,21 +122,36 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   /// زرار الشراء الرئيسي: "Add to cart" وبعد الإضافة بيتحول لـ "Checkout" (بيفتح السلة وفيها إتمام الطلب).
   /// مفيش زرار "Buy now" خلاص.
   Widget _cartButton(Product product, bool isArabic, {ButtonStyle? style}) {
-    final unavailable = product.status == 'sold' || product.status == 'reserved';
+    final unavailable = !product.isAvailable;
     final inCart = context.watch<CartProvider>().contains(product.id);
     final label = product.status == 'sold'
         ? (isArabic ? 'تم البيع' : 'Sold')
-        : product.status == 'reserved'
-            ? (isArabic ? 'محجوز' : 'Reserved')
-            : inCart
-                ? (isArabic ? 'إتمام الطلب' : 'Checkout')
-                : (isArabic ? 'أضف للسلة' : 'Add to cart');
+        : product.isOutOfStock
+            ? (isArabic ? 'خلص من المخزون' : 'Out of stock')
+            : product.status == 'reserved'
+                ? (isArabic ? 'محجوز' : 'Reserved')
+                : inCart
+                    ? (isArabic ? 'إتمام الطلب' : 'Checkout')
+                    : (isArabic ? 'أضف للسلة' : 'Add to cart');
 
     return ElevatedButton.icon(
       onPressed: unavailable ? null : (inCart ? _openCart : () => _addToCart(product, isArabic)),
       style: style,
       icon: Icon(inCart ? Icons.shopping_bag_outlined : Icons.shopping_cart_outlined, size: 18),
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
+
+  /// عداد الكمية للمنتجات بالكمية. لو المنتج في السلة بيعدّل كميته فيها، وإلا بيختار الكمية قبل الإضافة.
+  Widget? _quantityPicker(Product product) {
+    if (!product.soldByQuantity || !product.isAvailable) return null;
+    final cart = context.watch<CartProvider>();
+    final inCart = cart.contains(product.id);
+    final qty = inCart ? cart.quantityOf(product.id) : _qty.clamp(1, product.maxOrderQuantity).toInt();
+    return QuantityStepper(
+      quantity: qty,
+      max: product.maxOrderQuantity,
+      onChanged: (q) => inCart ? cart.setQuantity(product.id, q) : setState(() => _qty = q),
     );
   }
 
@@ -391,7 +408,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        _StockLine(status: product.status, isArabic: isArabic),
+        _StockLine(product: product, isArabic: isArabic),
         const SizedBox(height: 28),
         if (desktop) ...[
           _buildDesktopActions(product, isArabic, sold),
@@ -438,9 +455,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   /// ديسكتوب: Add to cart / Checkout + Add to wishlist، وتحتهم Book a store visit
   Widget _buildDesktopActions(Product product, bool isArabic, bool sold) {
+    final picker = _quantityPicker(product);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // اختيار الكمية (للمنتجات بالكمية بس)
+        if (picker != null) ...[
+          Row(
+            children: [
+              Text(isArabic ? 'الكمية' : 'Quantity', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 14),
+              picker,
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
         Row(
           children: [
             Expanded(child: _cartButton(product, isArabic, style: _primaryPill)),
@@ -459,13 +488,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: sold ? null : _requestInspection,
-          style: _secondaryPill,
-          icon: const Icon(Icons.storefront_outlined, size: 18),
-          label: Text(isArabic ? 'احجز معاينة في المحل' : 'Book a store visit'),
-        ),
+        // معاينة في المحل للموبايلات بس (الاكسسوار بالكمية مفيهوش معاينة)
+        if (!product.soldByQuantity) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: sold ? null : _requestInspection,
+            style: _secondaryPill,
+            icon: const Icon(Icons.storefront_outlined, size: 18),
+            label: Text(isArabic ? 'احجز معاينة في المحل' : 'Book a store visit'),
+          ),
+        ],
       ],
     );
   }
@@ -473,6 +505,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   /// موبايل: البار السفلي (شراء + معاينة في المحل)
   Widget _buildMobileActions(Product product, bool isArabic) {
     final sold = product.status == 'sold';
+    final picker = _quantityPicker(product);
+
+    // اكسسوار بالكمية: عداد الكمية + إضافة للسلة (من غير معاينة)
+    if (product.soldByQuantity) {
+      return Row(
+        children: [
+          if (picker != null) ...[picker, const SizedBox(width: 12)],
+          Expanded(child: _cartButton(product, isArabic)),
+        ],
+      );
+    }
+
     return Row(
       children: [
         Expanded(child: _cartButton(product, isArabic)),
@@ -654,26 +698,32 @@ class _Breadcrumb extends StatelessWidget {
 }
 
 class _StockLine extends StatelessWidget {
-  final String status;
+  final Product product;
   final bool isArabic;
-  const _StockLine({required this.status, required this.isArabic});
+  const _StockLine({required this.product, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
     final Color color;
     final String text;
-    switch (status) {
-      case 'sold':
-        color = AppTheme.errorColor;
-        text = isArabic ? 'تم البيع' : 'Sold';
-        break;
-      case 'reserved':
-        color = AppTheme.warningColor;
-        text = isArabic ? 'محجوز' : 'Reserved';
-        break;
-      default:
-        color = AppTheme.successColor;
-        text = isArabic ? 'متوفر — جاهز للشحن' : 'In stock — ready to ship';
+    if (product.status == 'sold') {
+      color = AppTheme.errorColor;
+      text = isArabic ? 'تم البيع' : 'Sold';
+    } else if (product.isOutOfStock) {
+      color = AppTheme.errorColor;
+      text = isArabic ? 'خلص من المخزون' : 'Out of stock';
+    } else if (product.status == 'reserved') {
+      color = AppTheme.warningColor;
+      text = isArabic ? 'محجوز' : 'Reserved';
+    } else if (product.isLowStock) {
+      color = AppTheme.warningColor;
+      text = isArabic ? 'باقي ${product.quantity} بس' : 'Only ${product.quantity} left';
+    } else if (product.soldByQuantity) {
+      color = AppTheme.successColor;
+      text = isArabic ? 'متوفر — ${product.quantity} في المخزون' : 'In stock — ${product.quantity} available';
+    } else {
+      color = AppTheme.successColor;
+      text = isArabic ? 'متوفر — جاهز للشحن' : 'In stock — ready to ship';
     }
     return Row(
       children: [

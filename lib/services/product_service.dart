@@ -56,8 +56,19 @@ class ProductService {
     double? maxPrice,
     String? condition,
     int? minRamGb,
+    String? accessoryType, // 'cable' | 'power_bank' => اكسسوارات من النوع ده بس
+    bool phonesOnly = false, // true => الموبايلات بس (من غير اكسسوارات)
+    bool accessoriesOnly = false, // true => كل الاكسسوارات (أي نوع)
   }) async {
     var query = _client.from('products').select('*, product_images(*)');
+
+    if (accessoryType != null) {
+      query = query.eq('accessory_type', accessoryType);
+    } else if (accessoriesOnly) {
+      query = query.not('accessory_type', 'is', null);
+    } else if (phonesOnly) {
+      query = query.isFilter('accessory_type', null);
+    }
 
     if (categoryId != null) {
       query = query.eq('category_id', categoryId);

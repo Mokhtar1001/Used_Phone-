@@ -79,7 +79,7 @@ class CompareScreen extends StatelessWidget {
                   _row(isArabic ? 'المشاهدات' : 'Views', products.map((p) => '${p.viewsCount}').toList()),
                   _row(
                     isArabic ? 'التوفر' : 'Availability',
-                    products.map((p) => p.status == 'sold' ? (isArabic ? 'تم البيع' : 'Sold') : (isArabic ? 'متاح' : 'Available')).toList(),
+                    products.map((p) => p.status == 'sold' ? (isArabic ? 'تم البيع' : 'Sold') : p.isOutOfStock ? (isArabic ? 'خلص من المخزون' : 'Out of stock') : (isArabic ? 'متاح' : 'Available')).toList(),
                   ),
                 ],
               ),

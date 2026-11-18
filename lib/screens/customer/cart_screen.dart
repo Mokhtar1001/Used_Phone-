@@ -18,6 +18,7 @@ import '../../widgets/address_form.dart';
 import '../../widgets/customer_nav_actions.dart';
 import '../../widgets/desktop_top_nav.dart';
 import '../../widgets/guest_guard.dart';
+import '../../widgets/quantity_stepper.dart';
 import '../../widgets/site_footer.dart';
 import 'product_details_screen.dart';
 
@@ -247,8 +248,8 @@ class _CartScreenState extends State<CartScreen> {
 
     setState(() => _placing = true);
     try {
-      await _orders.placeOrder(
-        productIds: [for (final p in cart.items) p.id],
+      final result = await _orders.placeOrder(
+        items: [for (final p in cart.items) (id: p.id, quantity: cart.quantityOf(p.id))],
         zone: _zone,
         addressId: address!.id!,
         promo: _promoCode,
@@ -260,9 +261,10 @@ class _CartScreenState extends State<CartScreen> {
         builder: (c) => AlertDialog(
           icon: const Icon(Icons.check_circle_outline, size: 40, color: AppTheme.successColor),
           content: Text(
-            _zone == 'outside'
+            '${result.orderNumber != null ? '${_t('رقم الطلب', 'Order')} ${result.orderNumber}\n' : ''}'
+            '${_zone == 'outside'
                 ? _t('تم تسجيل طلبك! هنتواصل معاك لترتيب العربون والتوصيل.', "Your order is placed! We'll contact you to arrange the courier deposit and delivery.")
-                : _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery."),
+                : _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery.")}',
             textAlign: TextAlign.center,
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(_t('تمام', 'OK')))],
@@ -270,14 +272,25 @@ class _CartScreenState extends State<CartScreen> {
       );
       if (mounted) Navigator.pop(context);
     } on UnavailableProductsException catch (e) {
-      // منتج اتباع/اتحجز وهو في السلة: نشيله ونكمّل بالباقي
-      for (final id in e.ids) {
-        await cart.remove(id);
+      // منتج اتباع/خلص وهو في السلة: نشيله، ولو المتاح أقل من المطلوب نظبط الكمية على المتاح
+      var removed = 0;
+      var reduced = 0;
+      for (final entry in e.available.entries) {
+        if (entry.value <= 0) {
+          await cart.remove(entry.key);
+          removed++;
+        } else {
+          await cart.setQuantity(entry.key, entry.value);
+          reduced++;
+        }
       }
       await _revalidatePromo(cart);
       if (mounted) {
-        _snack(_t('بعض الموبايلات مبقتش متاحة واتشالت من السلة. راجع السلة وكمّل.',
-            'Some phones are no longer available and were removed from your cart. Review it and try again.'));
+        _snack(
+          removed > 0 && reduced == 0
+              ? _t('بعض المنتجات مبقتش متاحة واتشالت من السلة. راجع السلة وكمّل.', 'Some items are no longer available and were removed from your cart. Review it and try again.')
+              : _t('الكمية المتاحة اتغيرت واتظبطت في السلة. راجع السلة وكمّل.', 'Available stock changed and your cart was updated. Review it and try again.'),
+        );
       }
     } on AddressRequiredException {
       await _loadAddresses();
@@ -411,11 +424,17 @@ class _CartScreenState extends State<CartScreen> {
             isArabic: _ar,
             first: i == 0,
             priceText: _price,
+            quantity: cart.quantityOf(items[i].id),
+            onQuantityChanged: (q) async {
+              await cart.setQuantity(items[i].id, q);
+              await _revalidatePromo(cart);
+            },
             onOpen: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: items[i].id))),
             onWishlist: () => _moveToWishlist(cart, items[i]),
             onRemove: () => _remove(cart, items[i]),
           ),
-        // كل موبايل قطعة واحدة: مفيش كمية
+        // كل موبايل قطعة واحدة: مفيش كمية (الملاحظة دي بتظهر بس لو في السلة موبايلات)
+        if (items.any((p) => !p.soldByQuantity))
         Container(
           margin: const EdgeInsets.only(top: 20),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -428,8 +447,8 @@ class _CartScreenState extends State<CartScreen> {
               Expanded(
                 child: Text(
                   _t(
-                    'كل موبايل في Merchnt قطعة واحدة متقيّمة لوحدها، مش صنف بيتعاد توريده. عشان كده مفيش اختيار للكمية. كمّل الطلب عشان تأمّنه.',
-                    "Each phone on Merchnt is a single, individually graded unit — not a restockable item. That's why there's no quantity selector here. Place your order to secure it.",
+                    'كل موبايل في Merchnt قطعة واحدة متقيّمة لوحدها، مش صنف بيتعاد توريده. عشان كده مفيش اختيار للكمية للموبايلات. كمّل الطلب عشان تأمّنه.',
+                    "Each phone on Merchnt is a single, individually graded unit — not a restockable item. That's why phones have no quantity selector. Place your order to secure it.",
                   ),
                   style: const TextStyle(fontSize: 13, color: AppTheme.deepGray, height: 1.45),
                 ),
@@ -688,6 +707,8 @@ class _CartItem extends StatelessWidget {
   final bool isArabic;
   final bool first;
   final String Function(num) priceText;
+  final int quantity;
+  final ValueChanged<int> onQuantityChanged;
   final VoidCallback onOpen;
   final VoidCallback onWishlist;
   final VoidCallback onRemove;
@@ -697,6 +718,8 @@ class _CartItem extends StatelessWidget {
     required this.isArabic,
     required this.first,
     required this.priceText,
+    required this.quantity,
+    required this.onQuantityChanged,
     required this.onOpen,
     required this.onWishlist,
     required this.onRemove,
@@ -713,7 +736,8 @@ class _CartItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = product;
     final letter = p.gradeLetter;
-    final unavailable = p.status != 'available';
+    final unavailable = !p.isAvailable;
+    final overStock = p.soldByQuantity && p.isAvailable && quantity > p.quantity; // الكمية المختارة أكتر من المتاح
     final hasOriginal = p.originalPrice != null && p.originalPrice! > p.price;
     final specs = [
       if (p.color != null && p.color!.isNotEmpty) p.color!,
@@ -721,9 +745,16 @@ class _CartItem extends StatelessWidget {
       if (p.batteryHealth != null) '${isArabic ? 'البطارية' : 'Battery'} ${p.batteryHealth}%',
     ];
 
-    final nowText = Text(priceText(p.price), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
+    // سعر السطر = سعر القطعة × الكمية
+    final nowText = Text(priceText(p.price * quantity), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
     final wasText = hasOriginal
-        ? Text(priceText(p.originalPrice!), style: const TextStyle(fontSize: 13, color: AppTheme.midGray, decoration: TextDecoration.lineThrough))
+        ? Text(priceText(p.originalPrice! * quantity), style: const TextStyle(fontSize: 13, color: AppTheme.midGray, decoration: TextDecoration.lineThrough))
+        : null;
+    final eachText = quantity > 1
+        ? Text(
+            isArabic ? '${priceText(p.price)} للقطعة' : '${priceText(p.price)} each',
+            style: const TextStyle(fontSize: 12, color: AppTheme.midGray),
+          )
         : null;
 
     final info = Column(
@@ -746,9 +777,28 @@ class _CartItem extends StatelessWidget {
           Text(
             p.status == 'sold'
                 ? (isArabic ? 'اتباع' : 'Sold')
-                : (isArabic ? 'مبقاش متاح دلوقتي (محجوز)' : 'No longer available (reserved)'),
+                : p.isOutOfStock
+                    ? (isArabic ? 'خلص من المخزون' : 'Out of stock')
+                    : (isArabic ? 'مبقاش متاح دلوقتي (محجوز)' : 'No longer available (reserved)'),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.errorColor),
           ),
+        ] else if (overStock) ...[
+          const SizedBox(height: 6),
+          Text(
+            isArabic ? 'المتاح ${p.quantity} بس' : 'Only ${p.quantity} left',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.errorColor),
+          ),
+        ] else if (p.isLowStock) ...[
+          const SizedBox(height: 6),
+          Text(
+            isArabic ? 'باقي ${p.quantity} بس' : 'Only ${p.quantity} left',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.warningColor),
+          ),
+        ],
+        // اختيار الكمية للاكسسوارات (الموبايل قطعة واحدة)
+        if (p.soldByQuantity && p.isAvailable) ...[
+          const SizedBox(height: 10),
+          QuantityStepper(quantity: quantity, max: p.maxOrderQuantity, onChanged: onQuantityChanged),
         ],
         const SizedBox(height: 10),
         Wrap(
@@ -780,6 +830,7 @@ class _CartItem extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [nowText, if (wasText != null) wasText],
                     ),
+                    if (eachText != null) ...[const SizedBox(height: 2), eachText],
                   ],
                 )
               : Row(
@@ -791,7 +842,11 @@ class _CartItem extends StatelessWidget {
                     const SizedBox(width: 20),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [nowText, if (wasText != null) ...[const SizedBox(height: 4), wasText]],
+                      children: [
+                        nowText,
+                        if (wasText != null) ...[const SizedBox(height: 4), wasText],
+                        if (eachText != null) ...[const SizedBox(height: 4), eachText],
+                      ],
                     ),
                   ],
                 ),

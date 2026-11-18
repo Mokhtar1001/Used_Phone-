@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/locale_provider.dart';
@@ -22,6 +23,7 @@ import 'search_results_screen.dart';
 // import 'my_chats_screen.dart';
 // import 'settings_screen.dart';
 
+
 // ───────────── إعداد: مكان أيقونات كروت "Why MERCHNT" ─────────────
 // top = الأيقونة فوق العنوان | inline = الأيقونة جنب العنوان
 enum WhyIconLayout { top, inline }
@@ -40,6 +42,7 @@ const Color _iconTileBg = Color(0xFFDDD9D0);
 TextStyle _t(double size, {FontWeight w = FontWeight.w400, Color? c, double? h, double? ls}) =>
     TextStyle(fontSize: size, fontWeight: w, color: c ?? AppTheme.charcoal, height: h, letterSpacing: ls);
 
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -53,8 +56,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<ProductProvider>();
+      provider.phonesOnly = true; // قايمة "Browse phones" موبايلات بس، والاكسسوارات ليها سكشن لوحدها
       provider.loadCategories();
       provider.loadProducts();
+      provider.loadAccessories();
     });
   }
 
@@ -93,6 +98,7 @@ class _ProductsTab extends StatefulWidget {
 
 class _ProductsTabState extends State<_ProductsTab> {
   final GlobalKey _browseKey = GlobalKey();
+  final GlobalKey _whyKey = GlobalKey();
 
   bool get isArabic => widget.isArabic;
 
@@ -102,6 +108,17 @@ class _ProductsTabState extends State<_ProductsTab> {
       Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
     }
   }
+  void _scrollToWhy() {
+  final ctx = _whyKey.currentContext;
+
+  if (ctx != null) {
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
+  }
+}
 
   void _openFilterSheet(BuildContext context) {
     final provider = context.read<ProductProvider>();
@@ -247,7 +264,7 @@ class _ProductsTabState extends State<_ProductsTab> {
             Expanded(
               child: SearchWithSuggestions(
                 isArabic: isArabic,
-                hintText: isArabic ? 'ابحث عن موبايل...' : 'Search phones...',
+                hintText: isArabic ? 'ابحث عن موبايل أو اكسسوار...' : 'Search phones & accessories...',
                 // اختيار اسم موديل (أو Enter) -> صفحة نتايج الاسم ده من الداتابيز
                 onSelectName: (name) => Navigator.push(
                   context,
@@ -275,6 +292,80 @@ class _ProductsTabState extends State<_ProductsTab> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// قسم "Accessories" (فوق الموبايلات): كابلات + باور بانك.
+  /// بيتخبى لو مفيش أي اكسسوار لسه (أو لسه بيتحمل)، والفلترة بالنوع بتحصل محليًا.
+  Widget _buildAccessoriesSection(BuildContext context, ProductProvider productProvider) {
+    if (productProvider.allAccessories.isEmpty) return const SizedBox.shrink();
+
+    final items = productProvider.accessories;
+    final selected = productProvider.accessoryType;
+
+    void select(String? type) => context.read<ProductProvider>().setAccessoryType(type);
+
+    // تحت الموبايلات مباشرة: خلفية بيضا + خط فاصل خفيف فوق
+    // (قسم الـ Grading اللي بعده خلفيته رمادي فاتح)
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: _border))),
+      child: _Section(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 20,
+            runSpacing: 20,
+            children: [
+              Text('Accessories', style: _t(26, w: FontWeight.w700)),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _CategoryChip(label: isArabic ? 'الكل' : 'All', selected: selected == null, onTap: () => select(null)),
+                  _CategoryChip(label: isArabic ? 'كابلات' : 'Cables', selected: selected == 'cable', onTap: () => select('cable')),
+                  _CategoryChip(label: isArabic ? 'باور بانك' : 'Power banks', selected: selected == 'power_bank', onTap: () => select('power_bank')),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          if (items.isEmpty)
+            SizedBox(height: 120, child: Center(child: Text(isArabic ? 'لا يوجد منتجات' : 'No products found')))
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = Responsive.productGridColumns(constraints.maxWidth);
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisExtent: ProductCard.gridExtent((constraints.maxWidth - 24 * (columns - 1)) / columns),
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 24,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, i) {
+                    final product = items[i];
+                    return ProductCard(
+                      product: product,
+                      isArabic: isArabic,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: product.id)),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+        ],
+      ),
       ),
     );
   }
@@ -390,7 +481,10 @@ class _ProductsTabState extends State<_ProductsTab> {
     final isDesktop = Responsive.isDesktop(context);
 
     final page = RefreshIndicator(
-      onRefresh: () => context.read<ProductProvider>().loadProducts(),
+      onRefresh: () {
+        final p = context.read<ProductProvider>();
+        return Future.wait([p.loadProducts(), p.loadAccessories()]);
+      },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
@@ -446,11 +540,24 @@ class _ProductsTabState extends State<_ProductsTab> {
               onBrowse: _scrollToBrowse,
               onSell: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SellPhoneScreen())),
             ),
-            const _WhySection(),
-            _buildBrowseSection(context, productProvider),
+KeyedSubtree(
+  key: _whyKey,
+  child: const _WhySection(),
+),          
+  _buildBrowseSection(context, productProvider),
+            _buildAccessoriesSection(context, productProvider),
             const _GradingSection(),
-            const SiteFooter(),
-          ],
+SiteFooter(
+  onWhyTap: _scrollToWhy,
+  onSellTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const SellPhoneScreen(),
+      ),
+    );
+  },
+),          ],
         ),
       ),
     );
@@ -712,28 +819,28 @@ class _WhyItem {
 class _WhySection extends StatelessWidget {
   const _WhySection();
 
-  @override
+ @override
   Widget build(BuildContext context) {
     final items = [
       _WhyItem(
         'Verified, not guessed',
         'Every phone is inspected and graded against the same honest standard, so you know its real condition before you buy.',
-        icon: Image.asset('assets/images/icon_verified.jpg', fit: BoxFit.cover),
+        icon: SvgPicture.asset('assets/images/icon_verified.svg'),
       ),
       _WhyItem(
         'Real warranty, no exceptions',
         'Every device, regardless of grade, is backed by a real warranty — not a vague promise.',
-        icon: Image.asset('assets/images/icon_warranty.jpg', fit: BoxFit.cover),
+        icon: SvgPicture.asset('assets/images/icon_warranty.svg'),
       ),
       _WhyItem(
         'See us in person, buy online',
         "MERCHNT isn't an anonymous account — it's a business with real stores you can actually visit.",
-        icon: Image.asset('assets/images/icon_store.jpg', fit: BoxFit.cover),
+        icon: SvgPicture.asset('assets/images/icon_store.svg'),
       ),
       _WhyItem(
         'Fair prices, honestly set',
         'Flagship phones, without the flagship price — priced on real condition, not inflated guesswork.',
-        icon: Image.asset('assets/images/icon_price.jpg', fit: BoxFit.cover),
+        icon: SvgPicture.asset('assets/images/icon_price.svg'),
       ),
     ];
 

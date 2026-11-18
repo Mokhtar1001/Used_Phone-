@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../providers/locale_provider.dart';
 import '../../core/theme.dart';
 import 'signup_screen.dart';
@@ -22,12 +23,14 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _error;
+  bool _needsConfirm = false; // الإيميل لسه مأكدش → نظهر زرار "إعادة إرسال"
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _isLoading = true;
       _error = null;
+      _needsConfirm = false;
     });
 
     final auth = context.read<AuthProvider>();
@@ -37,6 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (error != null) {
       final isArabic = context.read<LocaleProvider>().isArabic;
       if (error.toLowerCase().contains('email not confirmed')) {
+        _needsConfirm = true;
         setState(() => _error = isArabic
             ? 'لازم تأكد بريدك الإلكتروني الأول. افتح الإيميل ودوس على رابط التأكيد.'
             : 'Please confirm your email first. Check your inbox for the confirmation link.');
@@ -47,6 +51,19 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } else if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final isArabic = context.read<LocaleProvider>().isArabic;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await AuthService().resendConfirmation(_emailController.text.trim());
+      messenger.showSnackBar(SnackBar(
+        content: Text(isArabic ? 'بعتنالك رسالة التأكيد تاني. شوف الإيميل (والـ Spam كمان).' : 'Confirmation email sent again. Check your inbox (and spam).'),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -124,6 +141,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (_error != null) ...[
                       const SizedBox(height: 4),
                       Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
+                      if (_needsConfirm)
+                        TextButton(
+                          onPressed: _resendConfirmation,
+                          child: Text(isArabic ? 'إعادة إرسال رسالة التأكيد' : 'Resend confirmation email'),
+                        ),
                     ],
                     const SizedBox(height: 12),
                     ElevatedButton(

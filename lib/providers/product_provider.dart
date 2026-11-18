@@ -18,11 +18,28 @@ class ProductProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _hasError = false;
 
+  // الاكسسوارات (كابلات + باور بانك): بتتحمل مرة واحدة، والفلترة بالنوع بتتم محليًا
+  List<Product> _accessories = [];
+  String? _accessoryType; // null = الكل | 'cable' | 'power_bank'
+  bool _accessoriesLoading = false;
+  bool _accessoriesError = false;
+
+  /// true => قايمة المنتجات (products) فيها موبايلات بس. الهوم بيفعّلها، والأدمن بيشوف كل حاجة.
+  bool phonesOnly = false;
+
   Timer? _searchDebounce;
   int _requestId = 0; // رقم آخر طلب - عشان نتجاهل أي رد قديم وصل متأخر
 
   List<Product> get products => _products;
   List<ProductCategory> get categories => _categories;
+
+  List<Product> get allAccessories => _accessories;
+  String? get accessoryType => _accessoryType;
+  bool get accessoriesLoading => _accessoriesLoading;
+  bool get accessoriesError => _accessoriesError;
+  List<Product> get accessories =>
+      _accessoryType == null ? _accessories : _accessories.where((p) => p.categoryId == _accessoryType).toList();
+
   String? get selectedCategoryId => _selectedCategoryId;
   double? get minPrice => _minPrice;
   double? get maxPrice => _maxPrice;
@@ -54,6 +71,7 @@ class ProductProvider extends ChangeNotifier {
         maxPrice: _maxPrice,
         condition: _condition,
         minRamGb: _minRamGb,
+        phonesOnly: phonesOnly,
       );
       // لو فيه طلب أحدث اتبعت وإحنا مستنيين، رد الطلب ده قديم - نتجاهله
       if (requestId != _requestId) return;
@@ -63,6 +81,24 @@ class ProductProvider extends ChangeNotifier {
       _hasError = true;
     }
     _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> loadAccessories() async {
+    _accessoriesLoading = true;
+    _accessoriesError = false;
+    notifyListeners();
+    try {
+      _accessories = await _service.getProducts(accessoriesOnly: true);
+    } catch (e) {
+      _accessoriesError = true;
+    }
+    _accessoriesLoading = false;
+    notifyListeners();
+  }
+
+  void setAccessoryType(String? type) {
+    _accessoryType = type;
     notifyListeners();
   }
 

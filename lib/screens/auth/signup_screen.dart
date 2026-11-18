@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../core/brand_mark.dart';
 import '../../core/theme.dart';
@@ -71,8 +72,12 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() => _isLoading = false);
     if (error != null) {
       setState(() => _error = error);
-    } else {
+    } else if (Supabase.instance.client.auth.currentSession == null) {
+      // تأكيد الإيميل مفعّل: مفيش جلسة لحد ما يدوس على الرابط
       _showConfirmEmailDialog();
+    } else {
+      // تأكيد الإيميل مقفول في Supabase: الحساب اتفتح وسجّل دخول علطول
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 

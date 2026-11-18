@@ -7,8 +7,16 @@ import '../screens/customer/about_screen.dart';
 /// مشترك بين الرئيسية وصفحة About. أي لينك له [onTap] بيتحول لزرار؛ الباقي نص عادي لحد ما تربطه.
 class SiteFooter extends StatelessWidget {
   /// لو true: ماينفعش تدوس "About us" (بنستخدمها جوه صفحة About نفسها)
-  final bool onAboutPage;
-  const SiteFooter({super.key, this.onAboutPage = false});
+final bool onAboutPage;
+final VoidCallback? onWhyTap;
+final VoidCallback? onSellTap;
+
+const SiteFooter({
+  super.key,
+  this.onAboutPage = false,
+  this.onWhyTap,
+  this.onSellTap,
+});
 
   @override
   Widget build(BuildContext context) {
@@ -17,17 +25,25 @@ class SiteFooter extends StatelessWidget {
     // كل عمود: العنوان + الروابط. اربط أي رابط بإضافة onTap.
     final cols = <String, List<_FooterLink>>{
       'SHOP': [const _FooterLink('All phones'), const _FooterLink('iPhone'), const _FooterLink('Samsung')],
-      'MERCHNT': [
-        _FooterLink(
-          'About us',
-          onTap: onAboutPage
-              ? null
-              : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
-        ),
-        const _FooterLink('Why MERCHNT'),
-        const _FooterLink('Sell your phone'),
-      ],
-      'SUPPORT': [const _FooterLink('Contact us'), const _FooterLink('Delivery & returns')],
+'MERCHNT': [
+  _FooterLink(
+    'About us',
+    onTap: onAboutPage
+        ? null
+        : () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AboutScreen()),
+            ),
+  ),
+  _FooterLink(
+    'Why MERCHNT',
+    onTap: onWhyTap,
+  ),
+  _FooterLink(
+    'Sell your phone',
+    onTap: onSellTap,
+  ),
+],      'SUPPORT': [const _FooterLink('Contact us'), const _FooterLink('Delivery & returns')],
       'VISIT US': [const _FooterLink('Store locations'), const _FooterLink('Store hours')],
     };
 
