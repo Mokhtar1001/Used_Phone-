@@ -37,7 +37,7 @@ dependencies:
 
   # تصدير Excel
   excel: ^4.0.6
-  web: ^1.0.0
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

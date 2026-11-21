@@ -38,7 +38,7 @@ class ProductProvider extends ChangeNotifier {
   bool get accessoriesLoading => _accessoriesLoading;
   bool get accessoriesError => _accessoriesError;
   List<Product> get accessories =>
-      _accessoryType == null ? _accessories : _accessories.where((p) => p.categoryId == _accessoryType).toList();
+      _accessoryType == null ? _accessories : _accessories.where((p) => p.accessoryType == _accessoryType).toList();
 
   String? get selectedCategoryId => _selectedCategoryId;
   double? get minPrice => _minPrice;

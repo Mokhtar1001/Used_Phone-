@@ -1,9 +1,8 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
 import '../services/product_service.dart';
+import '../core/analytics.dart';
 
 /// سلة المشتريات.
 /// - الموبايل قطعة واحدة (الكمية دايمًا 1).

@@ -113,7 +113,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         child: ListTile(
                           title: Text(
-                            '${order['order_number'] != null ? '#${order['order_number']}  ' : ''}${isArabic ? (product?['name_ar'] ?? '') : (product?['name_en'] ?? '')}${(order['quantity'] ?? 1) > 1 ? '  ×${order['quantity']}' : ''}',
+                            '${isArabic ? (product?['name_ar'] ?? '') : (product?['name_en'] ?? '')}${(order['quantity'] ?? 1) > 1 ? '  ×${order['quantity']}' : ''}',
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

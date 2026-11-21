@@ -54,6 +54,15 @@ class AuthService {
     );
   }
 
+  /// التحقق من كود استعادة كلمة المرور (بيفتح جلسة مؤقتة عشان يقدر يغيّر الباسورد)
+  Future<void> verifyRecoveryCode(String email, String code) async {
+    await _client.auth.verifyOTP(
+      email: email,
+      token: code,
+      type: OtpType.recovery,
+    );
+  }
+
   /// تعيين كلمة مرور جديدة (بيتنادى بعد ما المستخدم يفتح رابط الاستعادة)
   Future<void> updatePassword(String newPassword) async {
     await _client.auth.updateUser(UserAttributes(password: newPassword));

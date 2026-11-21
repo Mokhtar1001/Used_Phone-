@@ -43,6 +43,30 @@ class Product {
   /// الكمية في المخزون (بتتحسب بس لو [soldByQuantity])
   final int quantity;
 
+  /// نوع الاكسسوار: null = موبايل | 'cable' | 'power_bank'
+  final String? accessoryType;
+  static const accessoryCable = 'cable';
+  static const accessoryPowerBank = 'power_bank';
+
+  /// نوع الكابل (مفتاح من [cableConnectors]) وطوله بالمتر
+  final String? cableConnector;
+  final double? cableLengthM;
+
+  /// الباور بانك: السعة (mAh) وقدرة الشحن (واط)
+  final int? capacityMah;
+  final double? outputWatts;
+
+  /// أنواع الكابلات: المفتاح -> (إنجليزي، عربي)
+  static const Map<String, (String, String)> cableConnectors = {
+    'usb_c_to_usb_c': ('USB-C to USB-C', 'USB-C إلى USB-C'),
+    'usb_c_to_lightning': ('USB-C to Lightning', 'USB-C إلى Lightning'),
+    'usb_a_to_usb_c': ('USB-A to USB-C', 'USB-A إلى USB-C'),
+    'usb_a_to_lightning': ('USB-A to Lightning', 'USB-A إلى Lightning'),
+    'usb_a_to_micro': ('USB-A to Micro-USB', 'USB-A إلى Micro-USB'),
+  };
+
+  bool get isAccessory => accessoryType != null;
+
   Product({
     required this.id,
     this.categoryId,
@@ -68,6 +92,11 @@ class Product {
     this.conditionBreakdown = const [],
     this.soldByQuantity = false,
     this.quantity = 1,
+    this.accessoryType,
+    this.cableConnector,
+    this.cableLengthM,
+    this.capacityMah,
+    this.outputWatts,
   });
 
   String name(bool isArabic) => isArabic ? nameAr : nameEn;
@@ -155,6 +184,11 @@ class Product {
       conditionBreakdown: ConditionItem.listFromJson(json['condition_breakdown']),
       soldByQuantity: json['sold_by_quantity'] == true,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      accessoryType: json['accessory_type'],
+      cableConnector: json['cable_connector'],
+      cableLengthM: (json['cable_length_m'] as num?)?.toDouble(),
+      capacityMah: (json['capacity_mah'] as num?)?.toInt(),
+      outputWatts: (json['output_watts'] as num?)?.toDouble(),
     );
   }
 
@@ -179,5 +213,10 @@ class Product {
         'condition_breakdown': conditionBreakdown.map((e) => e.toJson()).toList(),
         'sold_by_quantity': soldByQuantity,
         'quantity': soldByQuantity ? quantity : 1,
+        'accessory_type': accessoryType,
+        'cable_connector': cableConnector,
+        'cable_length_m': cableLengthM,
+        'capacity_mah': capacityMah,
+        'output_watts': outputWatts,
       };
 }

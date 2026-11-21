@@ -21,6 +21,7 @@ import '../../widgets/guest_guard.dart';
 import '../../widgets/quantity_stepper.dart';
 import '../../widgets/site_footer.dart';
 import 'product_details_screen.dart';
+import '../../core/analytics.dart';
 
 /// سلة المشتريات (مبنية على Merchnt_Cart_Page_Mockup.html).
 /// الـ Checkout بيبعت IDs المنتجات بس لدالة place_cart_order في Supabase، والسيرفر هو اللي بيتأكد
@@ -122,6 +123,11 @@ class _CartScreenState extends State<CartScreen> {
   // ───────────────────────── الإجراءات ─────────────────────────
 
   Future<void> _remove(CartProvider cart, Product product) async {
+    Analytics.event('remove_from_cart', {
+      'item_id': product.id,
+      'value': product.price,
+      'currency': 'EGP',
+    });
     await cart.remove(product.id);
     await _revalidatePromo(cart);
   }
@@ -248,23 +254,47 @@ class _CartScreenState extends State<CartScreen> {
 
     setState(() => _placing = true);
     try {
-      final result = await _orders.placeOrder(
+      // نحسب القيم قبل ما السلة تتمسح
+      final analyticsItems = [
+        for (final p in cart.items)
+          {
+            'item_id': p.id,
+            'item_name': p.name(false),
+            'price': p.price,
+            'quantity': cart.quantityOf(p.id),
+          }
+      ];
+      final orderValue = (cart.total - _discount).clamp(0, double.infinity);
+
+      Analytics.event('begin_checkout', {
+        'value': orderValue,
+        'currency': 'EGP',
+      });
+
+      await _orders.placeOrder(
         items: [for (final p in cart.items) (id: p.id, quantity: cart.quantityOf(p.id))],
         zone: _zone,
         addressId: address!.id!,
         promo: _promoCode,
       );
-      await cart.clear();
-      if (!mounted) return;
+
+      // الطلب نجح على السيرفر
+      Analytics.event('purchase', {
+        'value': orderValue,
+        'currency': 'EGP',
+        'coupon': _promoCode ?? '',
+        'items': analyticsItems,
+      });
+
+      await cart.clear();      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
           icon: const Icon(Icons.check_circle_outline, size: 40, color: AppTheme.successColor),
           content: Text(
-            '${result.orderNumber != null ? '${_t('رقم الطلب', 'Order')} ${result.orderNumber}\n' : ''}'
-            '${_zone == 'outside'
+            _zone == 'outside'
                 ? _t('تم تسجيل طلبك! هنتواصل معاك لترتيب العربون والتوصيل.', "Your order is placed! We'll contact you to arrange the courier deposit and delivery.")
-                : _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery.")}',
+                : _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery."),
             textAlign: TextAlign.center,
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(_t('تمام', 'OK')))],

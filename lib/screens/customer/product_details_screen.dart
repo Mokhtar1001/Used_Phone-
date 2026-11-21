@@ -22,6 +22,7 @@ import '../../core/constants.dart';
 import 'book_store_visit_sheet.dart';
 import 'cart_screen.dart';
 import 'my_inspection_requests_screen.dart';
+import '../../core/analytics.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final String productId;
@@ -71,6 +72,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _isFavorite = isFav;
       });
       _loadRelated(product);
+            Analytics.event('view_item', {
+        'item_id': product.id,
+        'item_name': product.name(false),
+        'price': product.price,
+        'currency': 'EGP',
+      });
     } catch (e) {
       setState(() => _hasError = true);
     }
@@ -106,6 +113,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   void _addToCart(Product product, bool isArabic) {
     context.read<CartProvider>().add(product, quantity: _qty);
+    Analytics.event('add_to_cart', {
+      'item_id': product.id,
+      'item_name': product.name(false),
+      'quantity': _qty,
+      'value': product.price * _qty,
+      'currency': 'EGP',
+    });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -166,6 +180,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final userId = context.read<AuthProvider>().profile?.id;
     if (userId == null) return;
     final newState = await _favoritesService.toggleFavorite(userId, widget.productId);
+        if (newState) {
+      Analytics.event('add_to_wishlist', {'item_id': widget.productId});
+    }
     if (mounted) setState(() => _isFavorite = newState);
   }
 
@@ -186,6 +203,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     final booked = await showBookStoreVisitSheet(context, product);
     if (booked == null || !mounted) return;
+        Analytics.event('book_store_visit', {
+      'item_id': product.id,
+      'hold_requested': booked.hold,
+    });
 
     final locale = isArabic ? 'ar' : 'en';
     final visitTime = DateFormat('EEEE d MMM · h:mm a', locale).format(booked.at);

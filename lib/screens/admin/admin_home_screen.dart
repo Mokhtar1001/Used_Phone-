@@ -40,6 +40,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _pendingInspections = 0;
   int _totalVisits = 0;
   int _todayVisits = 0;
+  int _customersCount = 0;
   List<Product> _mostViewed = [];
   Map<String, double> _monthlyRevenue = {};
 
@@ -60,6 +61,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       _service.getMonthlyRevenue(months: 6),
       _service.getTotalVisits(),
       _service.getTodayVisits(),
+      _service.getCustomersCount(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -71,6 +73,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       _monthlyRevenue = results[5] as Map<String, double>;
       _totalVisits = results[6] as int;
       _todayVisits = results[7] as int;
+      _customersCount = results[8] as int;
       _isLoading = false;
     });
   }
@@ -171,6 +174,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           label: isArabic ? 'إجمالي الإيرادات' : 'Total Revenue',
                           value: '${_totalRevenue.toStringAsFixed(0)} ${isArabic ? 'ج.م' : 'EGP'}',
                           highlight: true,
+                        ),
+                        _StatCard(
+                          icon: Icons.people_outline,
+                          label: isArabic ? 'العملاء المسجلين' : 'Registered Customers',
+                          value: '$_customersCount',
                         ),
                       ],
                     );

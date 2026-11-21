@@ -47,4 +47,14 @@ class VisitService {
       debugPrint('logVisit skipped: $e');
     }
   }
+
+  /// لما الأدمن يسجل دخول: بنشيل زيارة الـ guest اللي اتسجلت قبل ما نعرف إنه أدمن
+  Future<void> forgetGuestVisit() async {
+    try {
+      final key = 'guest_${await _getOrCreateDeviceId()}';
+      await _client.rpc('forget_guest_visit', params: {'p_visitor_key': key});
+    } catch (e) {
+      debugPrint('forgetGuestVisit skipped: $e');
+    }
+  }
 }

@@ -23,7 +23,6 @@ import 'search_results_screen.dart';
 // import 'my_chats_screen.dart';
 // import 'settings_screen.dart';
 
-
 // ───────────── إعداد: مكان أيقونات كروت "Why MERCHNT" ─────────────
 // top = الأيقونة فوق العنوان | inline = الأيقونة جنب العنوان
 enum WhyIconLayout { top, inline }
@@ -41,7 +40,6 @@ const Color _iconTileBg = Color(0xFFDDD9D0);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w400, Color? c, double? h, double? ls}) =>
     TextStyle(fontSize: size, fontWeight: w, color: c ?? AppTheme.charcoal, height: h, letterSpacing: ls);
-
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -98,7 +96,6 @@ class _ProductsTab extends StatefulWidget {
 
 class _ProductsTabState extends State<_ProductsTab> {
   final GlobalKey _browseKey = GlobalKey();
-  final GlobalKey _whyKey = GlobalKey();
 
   bool get isArabic => widget.isArabic;
 
@@ -108,17 +105,6 @@ class _ProductsTabState extends State<_ProductsTab> {
       Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
     }
   }
-  void _scrollToWhy() {
-  final ctx = _whyKey.currentContext;
-
-  if (ctx != null) {
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-    );
-  }
-}
 
   void _openFilterSheet(BuildContext context) {
     final provider = context.read<ProductProvider>();
@@ -540,24 +526,12 @@ class _ProductsTabState extends State<_ProductsTab> {
               onBrowse: _scrollToBrowse,
               onSell: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SellPhoneScreen())),
             ),
-KeyedSubtree(
-  key: _whyKey,
-  child: const _WhySection(),
-),          
-  _buildBrowseSection(context, productProvider),
+            const _WhySection(),
+            _buildBrowseSection(context, productProvider),
             _buildAccessoriesSection(context, productProvider),
             const _GradingSection(),
-SiteFooter(
-  onWhyTap: _scrollToWhy,
-  onSellTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const SellPhoneScreen(),
-      ),
-    );
-  },
-),          ],
+            const SiteFooter(),
+          ],
         ),
       ),
     );

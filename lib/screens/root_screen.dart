@@ -18,6 +18,8 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   bool? _onboardingSeen;
+  bool _visitHandled = false;
+  bool _adminCleaned = false;
 
   @override
   void initState() {
@@ -29,7 +31,6 @@ class _RootScreenState extends State<RootScreen> {
     } else {
       _checkOnboarding();
     }
-    VisitService().logVisit(); // بتتسجل مرة واحدة بس لكل فتحة للتطبيق/الموقع
   }
 
   Future<void> _checkOnboarding() async {
@@ -44,6 +45,17 @@ class _RootScreenState extends State<RootScreen> {
     // استنى لحد ما نتأكد هل المستخدم شاف شاشات الترحيب قبل كده ولا لأ
     if (_onboardingSeen == null || auth.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    // الزيارة بتتسجل بعد ما نعرف مين المستخدم (عشان الأدمن مايتحسبش)
+    if (!_visitHandled) {
+      _visitHandled = true;
+      if (!auth.isAdmin) VisitService().logVisit();
+    }
+    // أدمن سجل دخول بعد ما الزيارة اتسجلت كـ guest: نشيلها
+    if (auth.isAdmin && !_adminCleaned) {
+      _adminCleaned = true;
+      VisitService().forgetGuestVisit();
     }
 
     if (!auth.isLoggedIn || auth.profile == null) {

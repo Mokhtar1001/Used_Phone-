@@ -104,4 +104,14 @@ class AnalyticsService {
       return 0;
     }
   }
+
+  /// عدد المستخدمين العاديين (customer) المسجلين - من غير الأدمن
+  Future<int> getCustomersCount() async {
+    try {
+      final data = await _client.from('profiles').select('id').eq('role', 'customer').count(CountOption.exact);
+      return data.count;
+    } catch (e) {
+      return 0;
+    }
+  }
 }

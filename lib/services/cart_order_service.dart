@@ -17,11 +17,10 @@ class PromoException implements Exception {
 class AddressRequiredException implements Exception {}
 
 class CartOrderResult {
-  final String? orderNumber; // مثال: MRC-1001
   final double subtotal;
   final double discount;
   final double total;
-  const CartOrderResult({this.orderNumber, required this.subtotal, required this.discount, required this.total});
+  const CartOrderResult({required this.subtotal, required this.discount, required this.total});
 }
 
 /// إتمام طلب السلة وكود الخصم. الحساب كله على السيرفر (supabase/migration_cart_checkout.sql).
@@ -61,7 +60,6 @@ class CartOrderService {
       });
       final map = Map<String, dynamic>.from(result as Map);
       return CartOrderResult(
-        orderNumber: map['order_number']?.toString(),
         subtotal: (map['subtotal'] as num).toDouble(),
         discount: (map['discount'] as num).toDouble(),
         total: (map['total'] as num).toDouble(),

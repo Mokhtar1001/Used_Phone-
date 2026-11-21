@@ -39,7 +39,6 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   final _descEnController = TextEditingController();
   final _priceController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
-  bool _soldByQuantity = false; // اكسسوار بالكمية (باور بانك، كابلات...)
   String _status = 'available'; // بنحافظ على حالة المنتج وقت التعديل (متاح/محجوز/تم البيع)
   final _originalPriceController = TextEditingController();
   final _breakdownController = BreakdownEditorController();
@@ -49,7 +48,15 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   final _warrantyController = TextEditingController(text: '3');
   final _batteryController = TextEditingController();
   final _ramController = TextEditingController();
+  final _lengthController = TextEditingController();
+  final _capacityController = TextEditingController();
+  final _wattsController = TextEditingController();
   final _overviewController = OverviewEditorController();
+
+  /// نوع المنتج: 'phone' | 'cable' | 'power_bank'
+  String _kind = 'phone';
+  String? _connector; // نوع الكابل (مفتاح من Product.cableConnectors)
+  bool get _isAccessory => _kind != 'phone';
 
   String? _categoryId;
   String _condition = 'good';
@@ -63,6 +70,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
 
   /// هل المنتج آيفون؟ (من القسم أو الماركة أو الاسم) - لو آيفون بنطلب نسبة البطارية
   bool get _isIphone {
+    if (_isAccessory) return false;
     bool hit(String t) {
       final v = t.toLowerCase();
       return v.contains('iphone') || v.contains('apple') || v.contains('ايفون') || v.contains('آيفون') || v.contains('ابل') || v.contains('أبل');
@@ -76,6 +84,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
 
   /// هل المنتج سامسونج؟ (من القسم أو الماركة أو الاسم) - لو سامسونج بنطلب الرام
   bool get _isSamsung {
+    if (_isAccessory) return false;
     bool hit(String t) {
       final v = t.toLowerCase();
       return v.contains('samsung') || v.contains('galaxy') || v.contains('سامسونج') || v.contains('سامسونغ') || v.contains('جالاكسي') || v.contains('جلاكسي');
@@ -116,6 +125,9 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     _warrantyController.dispose();
     _batteryController.dispose();
     _ramController.dispose();
+    _lengthController.dispose();
+    _capacityController.dispose();
+    _wattsController.dispose();
     _overviewController.dispose();
     super.dispose();
   }
@@ -131,7 +143,6 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       _nameEnController.text = product.nameEn;
       _descEnController.text = product.descriptionEn ?? '';
       _priceController.text = product.price.toString();
-      _soldByQuantity = product.soldByQuantity;
       _quantityController.text = product.quantity.toString();
       _status = product.status;
       _originalPriceController.text = product.originalPrice?.toString() ?? '';
@@ -145,6 +156,11 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       _existingImages = List<String>.from(product.images);
       _batteryController.text = product.batteryHealth?.toString() ?? '';
       _ramController.text = product.ramGb?.toString() ?? '';
+      _kind = product.accessoryType ?? 'phone';
+      _connector = product.cableConnector;
+      _lengthController.text = product.cableLengthM?.toString() ?? '';
+      _capacityController.text = product.capacityMah?.toString() ?? '';
+      _wattsController.text = product.outputWatts?.toString() ?? '';
       _overviewController.load(product.overview);
     });
   }
@@ -194,16 +210,16 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
 
     final product = Product(
       id: '',
-      categoryId: _categoryId,
+      categoryId: _isAccessory ? null : _categoryId,
       // الأدمن بيدخل إنجليزي بس - بنكرره في الحقول العربي عشان الداتابيز/الشاشات القديمة تفضل شغالة
       nameAr: _nameEnController.text.trim(),
       nameEn: _nameEnController.text.trim(),
       descriptionAr: _descEnController.text.trim(),
       descriptionEn: _descEnController.text.trim(),
       price: double.tryParse(_priceController.text) ?? 0,
-      condition: _condition,
+      condition: _isAccessory ? null : _condition, // الاكسسوار مالوش Grade
       brand: _brandController.text.trim(),
-      storage: _storageController.text.trim(),
+      storage: _isAccessory ? null : _storageController.text.trim(),
       color: _colorController.text.trim(),
       status: _status,
       createdAt: DateTime.now(),
@@ -212,9 +228,15 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       ramGb: _isSamsung ? int.tryParse(_ramController.text.trim()) : null,
       overview: _overviewController.build(),
       originalPrice: double.tryParse(_originalPriceController.text.trim()),
-      conditionBreakdown: _breakdownController.build(),
-      soldByQuantity: _soldByQuantity,
-      quantity: _soldByQuantity ? (int.tryParse(_quantityController.text.trim()) ?? 0) : 1,
+      conditionBreakdown: _isAccessory ? const [] : _breakdownController.build(),
+      // الاكسسوارات بتتباع بالكمية دايمًا، والموبايل قطعة واحدة
+      soldByQuantity: _isAccessory,
+      quantity: _isAccessory ? (int.tryParse(_quantityController.text.trim()) ?? 0) : 1,
+      accessoryType: _isAccessory ? _kind : null,
+      cableConnector: _kind == Product.accessoryCable ? _connector : null,
+      cableLengthM: _kind == Product.accessoryCable ? double.tryParse(_lengthController.text.trim()) : null,
+      capacityMah: _kind == Product.accessoryPowerBank ? int.tryParse(_capacityController.text.trim()) : null,
+      outputWatts: _kind == Product.accessoryPowerBank ? double.tryParse(_wattsController.text.trim()) : null,
     );
 
     try {
@@ -318,6 +340,18 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  // نوع المنتج: موبايل / كابل / باور بانك
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'phone', icon: const Icon(Icons.smartphone), label: Text(isArabic ? 'موبايل' : 'Phone')),
+                      ButtonSegment(value: Product.accessoryCable, icon: const Icon(Icons.cable), label: Text(isArabic ? 'كابل' : 'Cable')),
+                      ButtonSegment(value: Product.accessoryPowerBank, icon: const Icon(Icons.battery_charging_full), label: Text(isArabic ? 'باور بانك' : 'Power bank')),
+                    ],
+                    selected: {_kind},
+                    onSelectionChanged: (v) => setState(() => _kind = v.first),
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameEnController,
                     decoration: InputDecoration(labelText: isArabic ? 'اسم المنتج' : 'Product Name'),
@@ -336,47 +370,25 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              // اكسسوارات بالكمية: الأدمن يحدد الكمية، والعميل يختار كمية وقت الشراء والمخزون بينقص
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: _soldByQuantity,
-                        onChanged: (v) => setState(() => _soldByQuantity = v),
-                        title: Text(isArabic ? 'يتباع بالكمية (اكسسوارات)' : 'Sold by quantity (accessories)'),
-                        subtitle: Text(
-                          isArabic
-                              ? 'باور بانك، كابلات، جرابات... العميل يختار الكمية والمخزون بينقص مع كل طلب.'
-                              : 'Power banks, cables, cases... customers pick a quantity and stock goes down with every order.',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      if (_soldByQuantity)
-                        TextFormField(
-                          controller: _quantityController,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                          decoration: InputDecoration(
-                            labelText: isArabic ? 'الكمية في المخزون' : 'Quantity in stock',
-                            prefixIcon: const Icon(Icons.inventory_2_outlined),
-                          ),
-                          validator: (v) {
-                            final n = int.tryParse(v ?? '');
-                            if (n == null) return isArabic ? 'اكتب الكمية' : 'Enter the quantity';
-                            if (n < 0) return isArabic ? 'كمية غير صحيحة' : 'Invalid quantity';
-                            return null;
-                          },
-                        ),
-                    ],
+              // الاكسسوارات: الأدمن يحدد الكمية، والعميل يختار كمية وقت الشراء والمخزون بينقص
+              if (_isAccessory) ...[
+                TextFormField(
+                  controller: _quantityController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'الكمية في المخزون' : 'Quantity in stock',
+                    prefixIcon: const Icon(Icons.inventory_2_outlined),
                   ),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    if (n == null) return isArabic ? 'اكتب الكمية' : 'Enter the quantity';
+                    if (n < 0) return isArabic ? 'كمية غير صحيحة' : 'Invalid quantity';
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _originalPriceController,
                 keyboardType: TextInputType.number,
@@ -392,6 +404,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 },
               ),
               const SizedBox(height: 12),
+              if (!_isAccessory) ...[
               DropdownButtonFormField<String>(
                 initialValue: _categoryId,
                 decoration: InputDecoration(labelText: isArabic ? 'اختر القسم' : 'Select Category'),
@@ -410,6 +423,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 onChanged: (v) => setState(() => _condition = v!),
               ),
               const SizedBox(height: 12),
+              ],
               // الضمان تحت الجريد: بالشهور (الافتراضي 3 شهور)
               TextFormField(
                 controller: _warrantyController,
@@ -424,12 +438,85 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
               Row(
                 children: [
                   Expanded(child: TextFormField(controller: _brandController, decoration: InputDecoration(labelText: isArabic ? 'الماركة' : 'Brand'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextFormField(controller: _storageController, decoration: InputDecoration(labelText: isArabic ? 'المساحة' : 'Storage'))),
+                  if (!_isAccessory) ...[
+                    const SizedBox(width: 8),
+                    Expanded(child: TextFormField(controller: _storageController, decoration: InputDecoration(labelText: isArabic ? 'المساحة' : 'Storage'))),
+                  ],
                 ],
               ),
               const SizedBox(height: 12),
               TextFormField(controller: _colorController, decoration: InputDecoration(labelText: isArabic ? 'اللون' : 'Color')),
+              // كابل: النوع والطول
+              if (_kind == Product.accessoryCable) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: Product.cableConnectors.containsKey(_connector) ? _connector : null,
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'نوع الكابل' : 'Cable type',
+                    prefixIcon: const Icon(Icons.cable),
+                  ),
+                  items: [
+                    for (final e in Product.cableConnectors.entries)
+                      DropdownMenuItem(value: e.key, child: Text(isArabic ? e.value.$2 : e.value.$1)),
+                  ],
+                  onChanged: (v) => setState(() => _connector = v),
+                  validator: (v) => v == null ? (isArabic ? 'اختار نوع الكابل' : 'Choose a cable type') : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _lengthController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')), LengthLimitingTextInputFormatter(4)],
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'الطول' : 'Length',
+                    suffixText: isArabic ? 'متر' : 'm',
+                    prefixIcon: const Icon(Icons.straighten),
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v ?? '');
+                    if (n == null) return isArabic ? 'اكتب الطول' : 'Enter the length';
+                    if (n <= 0 || n > 10) return isArabic ? 'من 0.1 إلى 10 متر' : 'Must be 0.1-10 m';
+                    return null;
+                  },
+                ),
+              ],
+              // باور بانك: السعة والقدرة
+              if (_kind == Product.accessoryPowerBank) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _capacityController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'السعة' : 'Capacity',
+                    suffixText: 'mAh',
+                    prefixIcon: const Icon(Icons.battery_full),
+                  ),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    if (n == null) return isArabic ? 'اكتب السعة' : 'Enter the capacity';
+                    if (n < 500 || n > 100000) return isArabic ? 'من 500 إلى 100000' : 'Must be 500-100000';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _wattsController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')), LengthLimitingTextInputFormatter(5)],
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'قدرة الشحن' : 'Output power',
+                    suffixText: 'W',
+                    prefixIcon: const Icon(Icons.bolt),
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v ?? '');
+                    if (n == null) return isArabic ? 'اكتب القدرة بالواط' : 'Enter the wattage';
+                    if (n < 1 || n > 300) return isArabic ? 'من 1 إلى 300 واط' : 'Must be 1-300 W';
+                    return null;
+                  },
+                ),
+              ],
               // اختبار إضافي للآيفون: نسبة صحة البطارية
               if (_isIphone) ...[
                 const SizedBox(height: 12),
@@ -478,6 +565,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
               ),
               const SizedBox(height: 12),
               // تفاصيل الحالة (Screen / Back / Sides ...): بتظهر في قسم Condition breakdown
+              if (!_isAccessory) ...[
               Card(
                 margin: EdgeInsets.zero,
                 child: ExpansionTile(
@@ -489,6 +577,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              ],
               // الـ Overview: بيظهر في صفحة المنتج على الجنب (مش ثابت، كل منتج بتكتبله بتاعه)
               Card(
                 margin: EdgeInsets.zero,
