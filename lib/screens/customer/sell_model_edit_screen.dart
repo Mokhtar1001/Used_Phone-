@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../models/sell_models.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/sell_service.dart';
+import '../../core/analytics.dart';
 
 class _StorageRow {
   final TextEditingController storage;
@@ -52,6 +53,7 @@ class _SellModelEditScreenState extends State<SellModelEditScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('sell_model_edit');
     final m = widget.model;
     if (m != null) {
       _nameController.text = m.name;

@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/loyalty_service.dart';
 import '../../core/theme.dart';
+import '../../core/analytics.dart';
 
 class LoyaltyScreen extends StatefulWidget {
   const LoyaltyScreen({super.key});
@@ -22,6 +23,8 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('loyalty');
+
     _load();
   }
 

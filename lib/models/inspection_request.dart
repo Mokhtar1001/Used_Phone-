@@ -27,6 +27,7 @@ class InspectionRequest {
   final String? productNameAr;
   final String? productNameEn;
   final String? productStatus;
+  final double? productPrice;
   final String? customerName;
   final String? customerPhone;
 
@@ -47,6 +48,7 @@ class InspectionRequest {
     this.productNameAr,
     this.productNameEn,
     this.productStatus,
+    this.productPrice,
     this.customerName,
     this.customerPhone,
   });
@@ -84,6 +86,7 @@ class InspectionRequest {
       productNameAr: product?['name_ar'],
       productNameEn: product?['name_en'],
       productStatus: product?['status'],
+      productPrice: (product?['price'] as num?)?.toDouble(),
       customerName: customer?['full_name'],
       customerPhone: customer?['phone'],
     );

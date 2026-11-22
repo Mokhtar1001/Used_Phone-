@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../widgets/chat_bubble.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/analytics.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -33,6 +34,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('chat');
     _loadMessages();
     _subscribeRealtime();
   }

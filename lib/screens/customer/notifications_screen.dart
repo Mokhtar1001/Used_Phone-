@@ -6,6 +6,7 @@ import '../../services/notification_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../core/theme.dart';
+import '../../core/analytics.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -22,6 +23,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('notifications');
+
     _load();
   }
 

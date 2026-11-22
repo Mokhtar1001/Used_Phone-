@@ -8,6 +8,7 @@ import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
 import '../../widgets/auth_widgets.dart';
 import '../../widgets/google_sign_in_button.dart';
+import '../../core/analytics.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,6 +25,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   String? _error;
   bool _needsConfirm = false; // الإيميل لسه مأكدش → نظهر زرار "إعادة إرسال"
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.pageView('login');
+  }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
@@ -50,6 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() => _error = error);
       }
     } else if (mounted) {
+      Analytics.event('login', {'method': 'email'});
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
@@ -157,7 +165,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     AuthDivider(text: isArabic ? 'أو كمّل بـ' : 'or continue with'),
                     GoogleSignInButton(
                       isArabic: isArabic,
-                      onSignedIn: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                      onSignedIn: () {
+                        Analytics.event('login', {'method': 'google'});
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      },
                       onError: (m) => setState(() => _error = m),
                     ),
                     const SizedBox(height: 16),

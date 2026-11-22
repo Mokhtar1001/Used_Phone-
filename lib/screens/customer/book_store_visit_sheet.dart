@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../models/product.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/inspection_service.dart';
+import '../../core/analytics.dart';
 
 /// بوتوم شيت حجز ميعاد معاينة في المحل: يوم + وقت + (اختياري) حجز التليفون + ملاحظة.
 /// بيرجّع الميعاد اللي اتحجز (وهل العميل طلب حجز التليفون)، أو null لو العميل قفل من غير ما يحجز.
@@ -42,6 +43,8 @@ class _BookVisitSheetState extends State<_BookVisitSheet> {
   @override
   void initState() {
     super.initState();
+        Analytics.pageView('book_visit_sheet');
+
     final days = _visibleDays();
     if (days.isNotEmpty) _selectedDay = days.first;
   }

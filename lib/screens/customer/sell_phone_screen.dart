@@ -13,6 +13,7 @@ import '../../services/sell_service.dart';
 import '../../widgets/customer_nav_actions.dart';
 import '../../widgets/desktop_top_nav.dart';
 import '../../widgets/guest_guard.dart';
+import '../../core/analytics.dart';
 
 /// رحلة "بيع موبايلك" (iPhone فقط):
 /// اختيار الموديل ← المساحة ← الأسئلة (بالترتيب اللي حدده السوبر أدمن) ← السعر التقديري (من–إلى)
@@ -50,6 +51,7 @@ class _SellPhoneScreenState extends State<SellPhoneScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('sell_phone');
     _load();
   }
 

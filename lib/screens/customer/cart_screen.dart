@@ -40,7 +40,8 @@ class _CartScreenState extends State<CartScreen> {
 
   bool _ar = false;
   bool _placing = false;
-  String _zone = 'cairo'; // cairo | outside
+  // التوصيل متاح في القاهرة والجيزة بس
+  static const String _zone = 'cairo';
 
   // عناوين العميل (لحد عنوانين). الأول إجباري وقت الشراء، التاني اختياري.
   final _addressService = AddressService();
@@ -59,6 +60,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('cart');
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadAddresses());
   }
 
@@ -84,7 +86,6 @@ class _CartScreenState extends State<CartScreen> {
         final exists = list.any((a) => a.id == wanted);
         _addressId = exists ? wanted : (list.isEmpty ? null : list.first.id);
       });
-      if (selectId != null || _addresses.length == 1) _syncZoneToAddress();
     } catch (_) {
       // لو فشل التحميل، Checkout هيحاول تاني
     }
@@ -95,12 +96,6 @@ class _CartScreenState extends State<CartScreen> {
       if (a.id == _addressId) return a;
     }
     return null;
-  }
-
-  /// القاهرة/الجيزة = Inside Cairo، غير كده Outside Cairo (العميل يقدر يغيّرها بعدها)
-  void _syncZoneToAddress() {
-    final a = _selectedAddress;
-    if (a != null && mounted) setState(() => _zone = a.isGreaterCairo ? 'cairo' : 'outside');
   }
 
   Future<void> _addAddress({String defaultLabel = 'Home'}) async {
@@ -292,9 +287,7 @@ class _CartScreenState extends State<CartScreen> {
         builder: (c) => AlertDialog(
           icon: const Icon(Icons.check_circle_outline, size: 40, color: AppTheme.successColor),
           content: Text(
-            _zone == 'outside'
-                ? _t('تم تسجيل طلبك! هنتواصل معاك لترتيب العربون والتوصيل.', "Your order is placed! We'll contact you to arrange the courier deposit and delivery.")
-                : _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery."),
+            _t('تم تسجيل طلبك! هنتواصل معاك لتأكيد الدفع عند الاستلام.', "Your order is placed! We'll contact you to confirm payment on delivery."),
             textAlign: TextAlign.center,
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(_t('تمام', 'OK')))],
@@ -541,10 +534,7 @@ class _CartScreenState extends State<CartScreen> {
           address: a,
           isArabic: _ar,
           selected: a.id == _addressId,
-          onTap: () {
-            setState(() => _addressId = a.id);
-            _syncZoneToAddress();
-          },
+          onTap: () => setState(() => _addressId = a.id),
           onEdit: () => _editAddress(a),
         ));
         children.add(const SizedBox(height: 10));
@@ -597,15 +587,6 @@ class _CartScreenState extends State<CartScreen> {
             selected: _zone == 'cairo',
             title: _t('القاهرة والجيزة', 'Cairo & Giza'),
             subtitle: _t('توصيل بمندوبينا — 1–2 يوم عمل', 'In-house delivery — 1–2 business days'),
-            onTap: () => setState(() => _zone = 'cairo'),
-          ),
-          const SizedBox(height: 10),
-          // التوصيل خارج القاهرة والجيزة لسه مش متاح (المحافظات التانية "قريبًا")
-          _DeliveryOption(
-            selected: false,
-            enabled: false,
-            title: _t('خارج القاهرة والجيزة', 'Outside Cairo & Giza'),
-            subtitle: _t('قريبًا', 'Coming soon'),
             onTap: () {},
           ),
           const SizedBox(height: 20),

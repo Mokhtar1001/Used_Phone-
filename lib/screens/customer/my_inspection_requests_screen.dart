@@ -8,6 +8,7 @@ import '../../providers/locale_provider.dart';
 import '../../services/inspection_service.dart';
 import '../../models/inspection_request.dart';
 import '../../widgets/visit_status_chip.dart';
+import '../../core/analytics.dart'; 
 
 /// مواعيد المعاينة في المحل بتاعت العميل
 class MyInspectionRequestsScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _MyInspectionRequestsScreenState extends State<MyInspectionRequestsScreen>
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('my_inspection_requests');
     _load();
   }
 

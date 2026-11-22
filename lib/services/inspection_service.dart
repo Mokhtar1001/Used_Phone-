@@ -10,9 +10,9 @@ import '../models/inspection_request.dart';
 class InspectionService {
   final _client = Supabase.instance.client;
 
-  static const _customerSelect = '*, products(name_ar, name_en, status)';
+  static const _customerSelect = '*, products(name_ar, name_en, status, price)';
   static const _adminSelect =
-      '*, products(name_ar, name_en, status), profiles!inspection_requests_customer_id_fkey(full_name, phone)';
+      '*, products(name_ar, name_en, status, price), profiles!inspection_requests_customer_id_fkey(full_name, phone)';
 
   // ======================= العميل =======================
 
@@ -181,7 +181,50 @@ class InspectionService {
     });
   }
 
+  /// المعاينة تمت والعميل اشترى من المحل: بيقفل الطلب ويسجل التليفون مباع (بيظهر في سجل المبيعات والتحليلات).
+  /// بيرجّع false لو مقدرناش نبيعه (اتباع قبل كده، أو محجوز لعميل تاني) - ساعتها مفيش حاجة بتتغير.
+  Future<bool> completeVisitWithSale(InspectionRequest r, {String? report}) async {
+    if (!await _sellProduct(r)) return false;
+    await _update(r.id, {
+      'status': 'completed',
+      'completed_at': DateTime.now().toUtc().toIso8601String(),
+      'report': _clean(report),
+      'product_held': false,
+      'hold_expires_at': null,
+    });
+    await _notifySale(r);
+    return true;
+  }
+
+  /// معاينة اتقفلت قبل كده والتليفون سايبينه محجوز: دلوقتي العميل اشترى، نسجل البيع.
+  Future<bool> recordSaleForCompletedVisit(InspectionRequest r) async {
+    if (!await _sellProduct(r)) return false;
+    await _update(r.id, {'product_held': false, 'hold_expires_at': null});
+    await _notifySale(r);
+    return true;
+  }
+
   // ======================= داخلي =======================
+
+  /// يحوّل التليفون لـ sold ويسجل وقت البيع. بيشتغل بس لو التليفون متاح،
+  /// أو محجوز لنفس الطلب ده (مش محجوز لعميل تاني، ومش مباع قبل كده).
+  Future<bool> _sellProduct(InspectionRequest r) async {
+    final base = _client
+        .from('products')
+        .update({'status': AppConstants.statusSold, 'sold_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', r.productId);
+    final rows = await (r.productHeld ? base.inFilter('status', ['available', 'reserved']) : base.eq('status', 'available'))
+        .select('id');
+    return (rows as List).isNotEmpty;
+  }
+
+  Future<void> _notifySale(InspectionRequest r) => _notify(
+        r,
+        titleAr: 'شكرًا لشرائك من المحل',
+        titleEn: 'Thanks for your purchase',
+        bodyAr: 'تم تسجيل شراءك للتليفون ده من المحل. مبروك!',
+        bodyEn: 'Your in-store purchase has been recorded. Enjoy your phone!',
+      );
 
   Future<void> _update(String id, Map<String, dynamic> values) async {
     await _client.from('inspection_requests').update(values).eq('id', id);

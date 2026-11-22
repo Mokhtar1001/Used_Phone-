@@ -7,6 +7,7 @@ import '../../models/chat.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import 'chat_screen.dart';
+import '../../core/analytics.dart';
 
 class MyChatsScreen extends StatefulWidget {
   const MyChatsScreen({super.key});
@@ -23,6 +24,8 @@ class _MyChatsScreenState extends State<MyChatsScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('my_chats');
+
     _load();
   }
 

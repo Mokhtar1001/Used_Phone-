@@ -46,6 +46,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('product_details');
+
     _load();
   }
 

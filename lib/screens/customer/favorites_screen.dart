@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../core/theme.dart';
 import '../../widgets/product_list_card.dart';
 import 'product_details_screen.dart';
+import '../../core/analytics.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -24,6 +25,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('favorites');
+
     _load();
   }
 

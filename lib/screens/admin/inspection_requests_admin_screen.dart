@@ -221,6 +221,10 @@ class _InspectionRequestsAdminScreenState extends State<InspectionRequestsAdminS
   Future<void> _complete(InspectionRequest r) async {
     final reportController = TextEditingController(text: r.report ?? '');
     var keepHeld = false;
+    var sold = false;
+    // البيع ممكن لو التليفون متاح، أو محجوز لنفس الطلب ده
+    final canSell = r.productStatus == 'available' || (r.productStatus == 'reserved' && r.productHeld);
+    final priceText = r.productPrice != null ? '${r.productPrice!.toStringAsFixed(0)} ${_t('ج.م', 'EGP')}' : null;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -235,7 +239,20 @@ class _InspectionRequestsAdminScreenState extends State<InspectionRequestsAdminS
                 maxLines: 4,
                 decoration: InputDecoration(labelText: _t('ملاحظات عن حالة الجهاز (اختياري)', 'Device condition notes (optional)')),
               ),
-              if (r.productHeld)
+              if (canSell)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: sold,
+                  onChanged: (v) => setLocal(() => sold = v),
+                  title: Text(_t('العميل اشترى التليفون من المحل', 'Customer bought the phone in store')),
+                  subtitle: Text(
+                    priceText != null
+                        ? _t('هيتسجل في سجل المبيعات بسعر $priceText', 'Will be added to sales history at $priceText')
+                        : _t('هيتسجل في سجل المبيعات', 'Will be added to sales history'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              if (r.productHeld && !sold)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -256,8 +273,30 @@ class _InspectionRequestsAdminScreenState extends State<InspectionRequestsAdminS
     if (ok != true) return;
 
     await _run(() async {
+      if (sold) {
+        final done = await _service.completeVisitWithSale(r, report: report);
+        return done
+            ? _t('تم تسجيل البيع وإضافته لسجل المبيعات', 'Sale recorded and added to sales history')
+            : _t('مقدرناش نسجل البيع: التليفون اتباع أو محجوز لعميل تاني', "Couldn't record the sale: the phone was already sold or is held for someone else");
+      }
       await _service.completeVisit(r, report: report, keepHeld: keepHeld);
       return null;
+    });
+  }
+
+  /// معاينة اتقفلت والتليفون لسه محجوز للعميل: العميل رجع واشترى
+  Future<void> _recordSale(InspectionRequest r) async {
+    final price = r.productPrice != null ? ' (${r.productPrice!.toStringAsFixed(0)} ${_t('ج.م', 'EGP')})' : '';
+    final ok = await _confirmDialog(
+      _t('تسجيل بيع من المحل؟', 'Record in-store sale?'),
+      _t('التليفون هيتسجل مباع$price ويتضاف لسجل المبيعات.', 'The phone will be marked as sold$price and added to sales history.'),
+    );
+    if (ok != true) return;
+    await _run(() async {
+      final done = await _service.recordSaleForCompletedVisit(r);
+      return done
+          ? _t('تم تسجيل البيع وإضافته لسجل المبيعات', 'Sale recorded and added to sales history')
+          : _t('مقدرناش نسجل البيع: التليفون اتباع أو محجوز لعميل تاني', "Couldn't record the sale: the phone was already sold or is held for someone else");
     });
   }
 
@@ -336,6 +375,8 @@ class _InspectionRequestsAdminScreenState extends State<InspectionRequestsAdminS
                 _action(Icons.person_off_outlined, _t('العميل ماحضرش', 'No-show'), () => act(() => _noShow(r))),
                 _action(Icons.cancel_outlined, _t('إلغاء الميعاد', 'Cancel visit'), () => act(() => _cancel(r))),
               ],
+              if (r.isCompleted && r.productHeld && r.productStatus == 'reserved')
+                _action(Icons.point_of_sale, _t('تسجيل بيع من المحل', 'Record in-store sale'), () => act(() => _recordSale(r))),
             ],
           ),
         );
@@ -458,6 +499,14 @@ class _VisitTile extends StatelessWidget {
                   Expanded(child: Text(scheduleText, style: const TextStyle(fontSize: 13))),
                 ],
               ),
+              if (r.isCompleted && r.productStatus == 'sold') ...[
+                const SizedBox(height: 8),
+                VisitPill(
+                  label: isArabic ? 'اتباع من المحل' : 'Sold in store',
+                  color: AppTheme.successColor,
+                  icon: Icons.point_of_sale,
+                ),
+              ],
               if (r.isActive && (r.productHeld || r.holdRequested)) ...[
                 const SizedBox(height: 8),
                 r.productHeld

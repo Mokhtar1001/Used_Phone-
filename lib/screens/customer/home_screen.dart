@@ -16,6 +16,8 @@ import 'favorites_screen.dart';
 import 'notifications_screen.dart';
 import 'sell_phone_screen.dart';
 import 'search_results_screen.dart';
+import '../../core/analytics.dart';
+
 // ⚠️ "محادثاتي" و"الإعدادات" متخفيين مؤقتًا (تابات + شريط النافيجيشن) بطلب الفريق.
 // لإرجاعهم: رجّع الاستيرادات دي وارجع الـ pages[]/navItems[]/ModernNavBar زي ما كانوا:
 // import '../../widgets/modern_nav_bar.dart';
@@ -52,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('home');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<ProductProvider>();
       provider.phonesOnly = true; // قايمة "Browse phones" موبايلات بس، والاكسسوارات ليها سكشن لوحدها

@@ -81,7 +81,7 @@ class _AddressFieldsState extends State<AddressFields> {
             bottom: 14,
             child: TextFormField(controller: c.label, decoration: authInputDecoration(ar ? 'البيت، الشغل...' : 'Home, Work...')),
           ),
-        // 1) المحافظة: القاهرة والجيزة بس، والباقي "قريبًا"
+        // 1) المحافظة: القاهرة والجيزة بس
         authField(
           label: ar ? 'المحافظة' : 'Governorate',
           bottom: 14,
@@ -91,16 +91,8 @@ class _AddressFieldsState extends State<AddressFields> {
             decoration: authInputDecoration(ar ? 'اختار المحافظة' : 'Select governorate'),
             items: [
               for (final g in egyptGovernorates)
-                DropdownMenuItem(
-                  value: g.en,
-                  enabled: availableGovernorates.contains(g.en),
-                  child: availableGovernorates.contains(g.en)
-                      ? Text(ar ? g.ar : g.en)
-                      : Text(
-                          '${ar ? g.ar : g.en} — ${ar ? 'قريبًا' : 'Coming soon'}',
-                          style: const TextStyle(color: AppTheme.midGray),
-                        ),
-                ),
+                if (availableGovernorates.contains(g.en))
+                  DropdownMenuItem(value: g.en, child: Text(ar ? g.ar : g.en)),
             ],
             onChanged: (v) => setState(() {
               if (v != c.governorate) c.district = null; // الحي بيتصفّر لما المحافظة تتغير

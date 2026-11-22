@@ -10,6 +10,7 @@ import '../../widgets/desktop_top_nav.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_with_suggestions.dart';
 import 'product_details_screen.dart';
+import '../../core/analytics.dart';
 
 /// صفحة نتايج البحث: كل المنتجات اللي ليها نفس اسم الموديل اللي العميل اختاره.
 /// البحث بيتم في الداتابيز (مش فلترة في التطبيق).
@@ -30,6 +31,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('search_results');
+
     _load();
   }
 

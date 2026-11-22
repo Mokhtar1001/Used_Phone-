@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../models/sell_models.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/sell_service.dart';
+import '../../core/analytics.dart';
 
 class _OptionRow {
   final TextEditingController labelEn;
@@ -61,6 +62,7 @@ class _SellQuestionEditScreenState extends State<SellQuestionEditScreen> {
   @override
   void initState() {
     super.initState();
+    Analytics.pageView('sell_question_edit');
     final q = widget.question;
     if (q != null) {
       _textEn.text = q.textEn;

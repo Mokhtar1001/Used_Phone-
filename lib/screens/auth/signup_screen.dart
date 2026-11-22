@@ -9,6 +9,7 @@ import '../../providers/locale_provider.dart';
 import '../../widgets/address_form.dart';
 import '../../widgets/auth_widgets.dart';
 import '../../widgets/google_sign_in_button.dart';
+import '../../core/analytics.dart';
 
 // ألوان من ملف الـ HTML مش موجودة في AppTheme
 const Color _subOnDark = Color(0xFFC9C7C2);
@@ -45,6 +46,12 @@ class _SignupScreenState extends State<SignupScreen> {
     _passwordController.dispose();
     _address.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.pageView('signup');
   }
 
   Future<void> _signup() async {
@@ -329,7 +336,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   AuthDivider(text: isArabic ? 'أو كمّل بـ' : 'or continue with'),
                   GoogleSignInButton(
                     isArabic: isArabic,
-                    onSignedIn: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                    onSignedIn: () {
+                      Analytics.event('signup', {'method': 'google'});
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    },
                     onError: (m) => setState(() => _error = m),
                   ),
                   const SizedBox(height: 28),

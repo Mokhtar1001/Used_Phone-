@@ -11,7 +11,10 @@ class ProductService {
 
   // ---------- CATEGORIES ----------
   Future<List<ProductCategory>> getCategories() async {
-    final data = await _client.from('categories').select().order('name_en');
+final data = await _client
+    .from('categories')
+    .select()
+    .order('sort_order', ascending: true);
     return (data as List).map((e) => ProductCategory.fromJson(e)).toList();
   }
 

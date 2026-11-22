@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/product.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/auth_provider.dart';
-
+import '../../core/analytics.dart';
 /// شاشة الدفع - مبنية على مبدأ عام يشتغل مع أي بوابة دفع (Stripe / Paymob)
 /// ملحوظة مهمة: عملية الدفع الفعلية لازم تتم عن طريق Edge Function على السيرفر
 /// (متتحطش مفاتيح الدفع السرية جوه التطبيق أبدًا). الكود ده بيوضح التدفق (flow) بس.
