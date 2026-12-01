@@ -6,14 +6,10 @@ import '../../providers/locale_provider.dart';
 import '../../widgets/product_card.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
-import '../../widgets/desktop_top_nav.dart';
 import '../../widgets/search_with_suggestions.dart';
 import '../../widgets/customer_nav_actions.dart';
-import '../../widgets/profile_menu_button.dart';
 import '../../widgets/site_footer.dart';
 import 'product_details_screen.dart';
-import 'favorites_screen.dart';
-import 'notifications_screen.dart';
 import 'sell_phone_screen.dart';
 import 'search_results_screen.dart';
 import '../../core/analytics.dart';
@@ -67,25 +63,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = context.watch<LocaleProvider>().isArabic;
-    final isDesktop = Responsive.isDesktop(context);
 
-    const trailing = CustomerNavActions();
-
-    // شاشة ديسكتوب/ويب: نافيجيشن علوي (لوجو + أيقونات) - مفيش روابط تابات دلوقتي (تاب واحد بس)
-    if (isDesktop) {
-      return Scaffold(
-        appBar: DesktopTopNav(
-          selectedIndex: 0,
-          onDestinationSelected: (_) {},
-          items: const [], // ⚠️ لو رجعنا المحادثات/الإعدادات، رجع عناصر النافيجيشن هنا
-          trailing: trailing,
-        ),
-        body: _ProductsTab(isArabic: isArabic),
-      );
-    }
-
-    // شاشة موبايل: مفيش شريط سفلي دلوقتي بما إن التاب المتاح واحد بس
-    return Scaffold(body: _ProductsTab(isArabic: isArabic));
+    // نفس الهيدر (لوجو + أيقونات) على اللاب والموبايل
+    // ⚠️ لو رجعنا المحادثات/الإعدادات، رجّع عناصر النافيجيشن جوه customerTopNav
+    return Scaffold(
+      appBar: customerTopNav(),
+      body: _ProductsTab(isArabic: isArabic),
+    );
   }
 }
 
@@ -99,6 +83,7 @@ class _ProductsTab extends StatefulWidget {
 
 class _ProductsTabState extends State<_ProductsTab> {
   final GlobalKey _browseKey = GlobalKey();
+  final GlobalKey _whyKey = GlobalKey();
 
   bool get isArabic => widget.isArabic;
 
@@ -106,6 +91,18 @@ class _ProductsTabState extends State<_ProductsTab> {
     final ctx = _browseKey.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    }
+  }
+
+  void _scrollToWhy() {
+    final ctx = _whyKey.currentContext;
+
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
     }
   }
 
@@ -300,61 +297,61 @@ class _ProductsTabState extends State<_ProductsTab> {
     return DecoratedBox(
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: _border))),
       child: _Section(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 20,
-            runSpacing: 20,
-            children: [
-              Text('Accessories', style: _t(26, w: FontWeight.w700)),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _CategoryChip(label: isArabic ? 'الكل' : 'All', selected: selected == null, onTap: () => select(null)),
-                  _CategoryChip(label: isArabic ? 'كابلات' : 'Cables', selected: selected == 'cable', onTap: () => select('cable')),
-                  _CategoryChip(label: isArabic ? 'باور بانك' : 'Power banks', selected: selected == 'power_bank', onTap: () => select('power_bank')),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-          if (items.isEmpty)
-            SizedBox(height: 120, child: Center(child: Text(isArabic ? 'لا يوجد منتجات' : 'No products found')))
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = Responsive.productGridColumns(constraints.maxWidth);
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisExtent: ProductCard.gridExtent((constraints.maxWidth - 24 * (columns - 1)) / columns),
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 24,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, i) {
-                    final product = items[i];
-                    return ProductCard(
-                      product: product,
-                      isArabic: isArabic,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: product.id)),
-                      ),
-                    );
-                  },
-                );
-              },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 20,
+              runSpacing: 20,
+              children: [
+                Text('Accessories', style: _t(26, w: FontWeight.w700)),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _CategoryChip(label: isArabic ? 'الكل' : 'All', selected: selected == null, onTap: () => select(null)),
+                    _CategoryChip(label: isArabic ? 'كابلات' : 'Cables', selected: selected == 'cable', onTap: () => select('cable')),
+                    _CategoryChip(label: isArabic ? 'باور بانك' : 'Power banks', selected: selected == 'power_bank', onTap: () => select('power_bank')),
+                  ],
+                ),
+              ],
             ),
-        ],
-      ),
+            const SizedBox(height: 28),
+            if (items.isEmpty)
+              SizedBox(height: 120, child: Center(child: Text(isArabic ? 'لا يوجد منتجات' : 'No products found')))
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = Responsive.productGridColumns(constraints.maxWidth);
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisExtent: ProductCard.gridExtent((constraints.maxWidth - 24 * (columns - 1)) / columns),
+                      crossAxisSpacing: 24,
+                      mainAxisSpacing: 24,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (context, i) {
+                      final product = items[i];
+                      return ProductCard(
+                        product: product,
+                        isArabic: isArabic,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: product.id)),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -400,27 +397,27 @@ class _ProductsTabState extends State<_ProductsTab> {
             duration: const Duration(milliseconds: 150),
             opacity: productProvider.isLoading ? 0.5 : 1,
             child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisExtent: ProductCard.gridExtent((constraints.maxWidth - 24 * (columns - 1)) / columns),
-              crossAxisSpacing: 24,
-              mainAxisSpacing: 24,
-            ),
-            itemCount: productProvider.products.length,
-            itemBuilder: (context, i) {
-              final product = productProvider.products[i];
-              return ProductCard(
-                product: product,
-                isArabic: isArabic,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: product.id)),
-                ),
-              );
-            },
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisExtent: ProductCard.gridExtent((constraints.maxWidth - 24 * (columns - 1)) / columns),
+                crossAxisSpacing: 24,
+                mainAxisSpacing: 24,
+              ),
+              itemCount: productProvider.products.length,
+              itemBuilder: (context, i) {
+                final product = productProvider.products[i];
+                return ProductCard(
+                  product: product,
+                  isArabic: isArabic,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ProductDetailsScreen(productId: product.id)),
+                  ),
+                );
+              },
             ),
           );
         },
@@ -467,7 +464,6 @@ class _ProductsTabState extends State<_ProductsTab> {
   @override
   Widget build(BuildContext context) {
     final productProvider = context.watch<ProductProvider>();
-    final isDesktop = Responsive.isDesktop(context);
 
     final page = RefreshIndicator(
       onRefresh: () {
@@ -478,68 +474,36 @@ class _ProductsTabState extends State<_ProductsTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            // رأس الصفحة للموبايل (زي ما كان): موقع + جرس + مفضلة + أفتار
-            // على الديسكتوب: الجرس/المفضلة/الأفتار في التوب نافيجيشن
-            if (!isDesktop)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF2F2F3),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.location_on_outlined, size: 15),
-                          const SizedBox(width: 4),
-                          Text(isArabic ? 'القاهرة' : 'Cairo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF2F2F3)),
-                        child: const Icon(Icons.notifications_none_rounded, size: 20),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen())),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF2F2F3)),
-                        child: const Icon(Icons.favorite_border, size: 20),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const CartNavButton(padding: 8, iconSize: 20, background: Color(0xFFF2F2F3), horizontalMargin: 0),
-                    const SizedBox(width: 10),
-                    const ProfileMenuButton(),
-                  ],
-                ),
-              ),
+            // الهيدر (لوجو + إشعارات + مفضلة + سلة + بروفايل) بقى في الـ appBar بتاع الشاشة، نفسه على اللاب والموبايل
             _buildSearchBar(context, productProvider),
             _Hero(
               onBrowse: _scrollToBrowse,
               onSell: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SellPhoneScreen())),
             ),
-            const _WhySection(),
+            KeyedSubtree(
+              key: _whyKey,
+              child: const _WhySection(),
+            ),
             _buildBrowseSection(context, productProvider),
             _buildAccessoriesSection(context, productProvider),
             const _GradingSection(),
-            const SiteFooter(),
+            SiteFooter(
+              onWhyTap: _scrollToWhy,
+              onSellTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SellPhoneScreen(),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
     );
 
-    return SafeArea(child: page);
+    return SafeArea(top: false, child: page);
   }
 }
 
@@ -796,7 +760,7 @@ class _WhyItem {
 class _WhySection extends StatelessWidget {
   const _WhySection();
 
- @override
+  @override
   Widget build(BuildContext context) {
     final items = [
       _WhyItem(
@@ -811,7 +775,7 @@ class _WhySection extends StatelessWidget {
       ),
       _WhyItem(
         'See us in person, buy online',
-        "MERCHNT isn't an anonymous account — it's a business with real stores you can actually visit.",
+        "Merchnt isn’t an unknown seller — we’re a trusted brand built to guarantee your peace of mind.",
         icon: SvgPicture.asset('assets/images/icon_store.svg'),
       ),
       _WhyItem(

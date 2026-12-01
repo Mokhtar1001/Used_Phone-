@@ -415,7 +415,7 @@ class _BrandPanel extends StatelessWidget {
         : const [
             ('Verified, not guessed', "Every phone inspected and graded before it's listed"),
             ('Real warranty, no exceptions', 'Every device backed the same way, regardless of grade'),
-            ('See us in person, buy online', 'Real stores you can visit, not an anonymous account'),
+            ('Merchnt isn’t an unknown seller', 'we’re a trusted brand built to guarantee your peace of mind. '),
           ];
 
     return Container(

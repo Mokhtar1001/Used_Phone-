@@ -246,7 +246,7 @@ class _Story extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 840),
               child: Text(
-                'Before there was a website, there were counters. Real conversations with real people about what “good condition” actually means — the kind of trust you build slowly, one transaction at a time. That’s the only kind we know how to build, so it’s the same trust we brought online.',
+                'Before we ever had a website, we started behind the counter, face-to-face with real customers. That’s where we learned what truly "clean condition" means, and how to build the kind of lasting trust that keeps people coming back. That’s the only trust we know how to build, and it’s exactly what we bring to you online today.',
                 style: TextStyle(fontSize: narrow ? 22 : 28, fontWeight: FontWeight.w700, height: 1.55, letterSpacing: -0.3),
               ),
             ),

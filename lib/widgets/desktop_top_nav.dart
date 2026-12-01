@@ -4,14 +4,17 @@ import '../core/theme.dart';
 import '../core/responsive.dart';
 import 'modern_nav_bar.dart' show ModernNavItem;
 
-/// نافيجيشن علوي بشكل موقع ويب دسكتوب: لوجو على اليسار، روابط أفقية في النص،
-/// وأيقونات/أفاتار على اليمين (trailing). بيستخدم بدل ModernNavBar (البوتوم بار)
-/// لما الشاشة تبقى بعرض ديسكتوب/تابلت كبير.
+/// الهيدر العلوي الموحّد لكل شاشات العميل (لاب + موبايل).
+/// - لاب/تابلت كبير: لوجو على اليسار، روابط أفقية في النص، وأيقونات/أفاتار على اليمين (trailing).
+/// - موبايل: نفس اللوجو ونفس الأيقونات بس بأحجام أصغر، من غير روابط (الروابط مش مستخدمة دلوقتي).
 class DesktopTopNav extends StatelessWidget implements PreferredSizeWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final List<ModernNavItem> items;
   final Widget? trailing;
+
+  /// سهم رجوع على الموبايل فقط (للصفحات اللي مفيهاش AppBar تاني ومفتوحة من صفحة تانية)
+  final bool showBack;
 
   const DesktopTopNav({
     super.key,
@@ -19,6 +22,7 @@ class DesktopTopNav extends StatelessWidget implements PreferredSizeWidget {
     required this.onDestinationSelected,
     required this.items,
     this.trailing,
+    this.showBack = false,
   });
 
   @override
@@ -26,6 +30,42 @@ class DesktopTopNav extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mobile = Responsive.isMobile(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final showName = width >= 420; // على الشاشات الضيقة جدًا بيظهر رمز اللوجو بس
+    final canGoBack = mobile && showBack && Navigator.of(context).canPop();
+
+    // اللوجو: ضغطة عليه ترجّع للصفحة الرئيسية
+    final logo = InkWell(
+      onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.asset(
+              'assets/images/merchnt_logo.svg',
+              height: mobile ? 34 : 40,
+              width: mobile ? 34 : 40,
+            ), // vector: حاد على أي شاشة
+            if (showName) ...[
+              const SizedBox(width: 10),
+              Text(
+                'MERCHNT',
+                style: TextStyle(
+                  fontSize: mobile ? 19 : 22,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.charcoal,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
     return Container(
       color: AppTheme.pureWhite,
       child: SafeArea(
@@ -39,49 +79,41 @@ class DesktopTopNav extends StatelessWidget implements PreferredSizeWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: Responsive.maxContentWidth),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
+                padding: EdgeInsets.symmetric(horizontal: mobile ? 12 : 32),
                 child: Row(
                   children: [
-                    // اللوجو: ضغطة عليه ترجّع للصفحة الرئيسية
-                    InkWell(
-                      onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SvgPicture.asset('assets/images/merchnt_logo.svg', height: 40, width: 40), // vector: حاد على أي شاشة
-                            const SizedBox(width: 10),
-                            const Text(
-                              'MERCHNT',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.charcoal,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                          ],
-                        ),
+                    if (canGoBack)
+                      IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                        color: AppTheme.charcoal,
                       ),
-                    ),
-                    const SizedBox(width: 48),
-                    // روابط النافيجيشن
-                    ...List.generate(items.length, (i) {
-                      final item = items[i];
-                      final selected = i == selectedIndex;
-                      return Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 4),
-                        child: _TopNavLink(
-                          label: item.label,
-                          icon: selected ? item.selectedIcon : item.icon,
-                          selected: selected,
-                          onTap: () => onDestinationSelected(i),
+                    if (mobile)
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: logo,
                         ),
-                      );
-                    }),
-                    const Spacer(),
+                      )
+                    else ...[
+                      logo,
+                      const SizedBox(width: 48),
+                      // روابط النافيجيشن
+                      ...List.generate(items.length, (i) {
+                        final item = items[i];
+                        final selected = i == selectedIndex;
+                        return Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 4),
+                          child: _TopNavLink(
+                            label: item.label,
+                            icon: selected ? item.selectedIcon : item.icon,
+                            selected: selected,
+                            onTap: () => onDestinationSelected(i),
+                          ),
+                        );
+                      }),
+                      const Spacer(),
+                    ],
                     if (trailing != null) trailing!,
                   ],
                 ),
@@ -158,6 +190,7 @@ class _TopNavLinkState extends State<_TopNavLink> {
 }
 
 /// أيقونة صغيرة دائرية تستخدم في trailing الـ Top Nav (إشعارات/مفضلة/أفاتار)
+/// بتصغر شوية على الموبايل عشان الأيقونات تكفي في الهيدر.
 class TopNavIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -165,15 +198,16 @@ class TopNavIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = Responsive.isMobile(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: EdgeInsets.symmetric(horizontal: m ? 2 : 4),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Container(
-          padding: const EdgeInsets.all(9),
+          padding: EdgeInsets.all(m ? 7 : 9),
           decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.offWhite),
-          child: Icon(icon, size: 19, color: AppTheme.charcoal),
+          child: Icon(icon, size: m ? 18 : 19, color: AppTheme.charcoal),
         ),
       ),
     );

@@ -16,7 +16,6 @@ import '../../services/favorites_service.dart';
 import '../../utils/grade_text.dart';
 import '../../widgets/address_form.dart';
 import '../../widgets/customer_nav_actions.dart';
-import '../../widgets/desktop_top_nav.dart';
 import '../../widgets/guest_guard.dart';
 import '../../widgets/quantity_stepper.dart';
 import '../../widgets/site_footer.dart';
@@ -281,7 +280,8 @@ class _CartScreenState extends State<CartScreen> {
         'items': analyticsItems,
       });
 
-      await cart.clear();      if (!mounted) return;
+      await cart.clear();
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
@@ -342,12 +342,9 @@ class _CartScreenState extends State<CartScreen> {
     final isDesktop = Responsive.isDesktop(context);
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
-    final PreferredSizeWidget appBar = isDesktop
-        ? DesktopTopNav(selectedIndex: 0, onDestinationSelected: (_) {}, items: const [], trailing: const CustomerNavActions())
-        : AppBar(title: Text(_t('السلة', 'Your Cart')));
-
     return Scaffold(
-      appBar: appBar,
+      // نفس الهيدر (لوجو + أيقونات) على اللاب والموبايل، ومعاه سهم رجوع على الموبايل
+      appBar: customerTopNav(),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -458,27 +455,27 @@ class _CartScreenState extends State<CartScreen> {
           ),
         // كل موبايل قطعة واحدة: مفيش كمية (الملاحظة دي بتظهر بس لو في السلة موبايلات)
         if (items.any((p) => !p.soldByQuantity))
-        Container(
-          margin: const EdgeInsets.only(top: 20),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: AppTheme.offWhite, borderRadius: BorderRadius.circular(10)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, size: 16, color: AppTheme.gold)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _t(
-                    'كل موبايل في Merchnt قطعة واحدة متقيّمة لوحدها، مش صنف بيتعاد توريده. عشان كده مفيش اختيار للكمية للموبايلات. كمّل الطلب عشان تأمّنه.',
-                    "Each phone on Merchnt is a single, individually graded unit — not a restockable item. That's why phones have no quantity selector. Place your order to secure it.",
+          Container(
+            margin: const EdgeInsets.only(top: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(color: AppTheme.offWhite, borderRadius: BorderRadius.circular(10)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, size: 16, color: AppTheme.gold)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _t(
+                      'كل موبايل في Merchnt قطعة واحدة متقيّمة لوحدها، مش صنف بيتعاد توريده. عشان كده مفيش اختيار للكمية للموبايلات. كمّل الطلب عشان تأمّنه.',
+                      "Each phone on Merchnt is a single, individually graded unit — not a restockable item. That's why phones have no quantity selector. Place your order to secure it.",
+                    ),
+                    style: const TextStyle(fontSize: 13, color: AppTheme.deepGray, height: 1.45),
                   ),
-                  style: const TextStyle(fontSize: 13, color: AppTheme.deepGray, height: 1.45),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 28),
         MouseRegion(
           cursor: SystemMouseCursors.click,

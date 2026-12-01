@@ -48,12 +48,13 @@ class CartNavButton extends StatelessWidget {
   }
 }
 
-/// أيقونات الهيدر العلوي للعميل (إشعارات + مفضلة + سلة + بروفايل) - نفسها في كل الصفحات.
+/// أيقونات الهيدر العلوي للعميل (إشعارات + مفضلة + سلة + بروفايل) - نفسها في كل الصفحات وعلى كل المقاسات.
 class CustomerNavActions extends StatelessWidget {
   const CustomerNavActions({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final mobile = Responsive.isMobile(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -65,8 +66,12 @@ class CustomerNavActions extends StatelessWidget {
           icon: Icons.favorite_border,
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen())),
         ),
-        const CartNavButton(),
-        const SizedBox(width: 6),
+        CartNavButton(
+          padding: mobile ? 7 : 9,
+          iconSize: mobile ? 18 : 19,
+          horizontalMargin: mobile ? 2 : 4,
+        ),
+        SizedBox(width: mobile ? 2 : 6),
         const ProfileMenuButton(),
       ],
     );
@@ -74,11 +79,8 @@ class CustomerNavActions extends StatelessWidget {
 }
 
 /// يحط الهيدر العلوي بتاع الموقع (لوجو MERCHNT + أيقونات) فوق الـ AppBar الأصلي للصفحة
-/// على الويب/الديسكتوب. الـ AppBar الأصلي (زرار الرجوع والعنوان والأزرار) بيفضل زي ما هو تحته.
-/// على الموبايل/التطبيق بيرجّع الـ AppBar زي ما هو من غير تغيير.
+/// على كل المقاسات (لاب وموبايل). الـ AppBar الأصلي (زرار الرجوع والعنوان والأزرار) بيفضل زي ما هو تحته.
 PreferredSizeWidget withCustomerNav(BuildContext context, AppBar pageBar) {
-  if (!Responsive.isDesktop(context)) return pageBar;
-
   final nav = DesktopTopNav(
     selectedIndex: 0,
     onDestinationSelected: (_) {},
@@ -97,10 +99,12 @@ PreferredSizeWidget withCustomerNav(BuildContext context, AppBar pageBar) {
   );
 }
 
-/// الهيدر العلوي لوحده (من غير AppBar تحته) - للصفحات اللي مش عايزين فيها شريط تاني (زي تفاصيل المنتج).
+/// الهيدر العلوي لوحده (من غير AppBar تحته) - للصفحات اللي مش عايزين فيها شريط تاني (زي الرئيسية والسلة وتفاصيل المنتج).
+/// على الموبايل بيظهر سهم رجوع لو الصفحة مفتوحة من صفحة تانية.
 PreferredSizeWidget customerTopNav() => DesktopTopNav(
       selectedIndex: 0,
       onDestinationSelected: (_) {},
       items: const [],
       trailing: const CustomerNavActions(),
+      showBack: true,
     );
